@@ -6,7 +6,7 @@ pub const RESET: &str = "\x1b[0m";
 #[macro_export]
 macro_rules! info {
     ($($arg:tt)*) => {
-        serial_println!(
+        crate::serial_println!(
             "{}INFO {} {}: {}",
             crate::utils::log::INFO,
             crate::utils::log::RESET,

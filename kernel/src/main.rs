@@ -5,7 +5,7 @@ use core::panic::PanicInfo;
 
 use limine::BaseRevision;
 
-use crate::drivers::serial;
+use crate::{arch::gdt, drivers::serial};
 
 pub mod arch;
 pub mod drivers;
@@ -27,6 +27,8 @@ pub extern "C" fn _start() -> ! {
         env!("CARGO_PKG_VERSION"),
         BASE_REVISION.actual_revision().unwrap()
     );
+
+    gdt::init();
 
     loop {
         arch::instructions::hlt();
