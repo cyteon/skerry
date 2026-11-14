@@ -1,11 +1,15 @@
 #![no_std]
 #![no_main]
+#![feature(abi_x86_interrupt)]
 
 use core::panic::PanicInfo;
 
 use limine::BaseRevision;
 
-use crate::{arch::gdt, drivers::serial};
+use crate::{
+    arch::{gdt, idt},
+    drivers::serial,
+};
 
 pub mod arch;
 pub mod drivers;
@@ -29,10 +33,9 @@ pub extern "C" fn _start() -> ! {
     );
 
     gdt::init();
+    idt::init();
 
-    loop {
-        arch::instructions::hlt();
-    }
+    hlt();
 }
 
 #[panic_handler]
@@ -46,6 +49,10 @@ fn panic(_info: &PanicInfo) -> ! {
 
     serial_println!("{}", _info);
 
+    hlt();
+}
+
+pub fn hlt() -> ! {
     loop {
         arch::instructions::hlt();
     }
