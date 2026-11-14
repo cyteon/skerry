@@ -29,7 +29,7 @@ pub extern "C" fn _start() -> ! {
     );
 
     loop {
-        arch::hlt();
+        arch::instructions::hlt();
     }
 }
 
@@ -45,6 +45,6 @@ fn panic(_info: &PanicInfo) -> ! {
     serial_println!("{}", _info);
 
     loop {
-        arch::hlt();
+        arch::instructions::hlt();
     }
 }

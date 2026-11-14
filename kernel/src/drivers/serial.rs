@@ -1,7 +1,7 @@
 // https://wiki.osdev.org/Serial_Ports
 use core::fmt;
 
-use crate::drivers::io::outb;
+use crate::arch::io::outb;
 
 const COM1: u16 = 0x3F8;
 
