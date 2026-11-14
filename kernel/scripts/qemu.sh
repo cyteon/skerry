@@ -14,7 +14,7 @@ rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 
 cp "$KERNEL" "$ISO_ROOT/boot/kernel"
-cp limine.conf "$ISO_ROOT/boot/limine/"
+cp limine/limine.conf "$ISO_ROOT/boot/limine/"
 
 cp target/limine/limine-bios.sys "$ISO_ROOT/boot/limine/"
 cp target/limine/limine-bios-cd.bin "$ISO_ROOT/boot/limine/"
@@ -27,4 +27,4 @@ xorriso -as mkisofs -R -r -J \
     --efi-boot boot/limine/limine-uefi-cd.bin \
     "$ISO_ROOT" -o "$ISO"
 
-qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot
+qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio
