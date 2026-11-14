@@ -1,5 +1,3 @@
 pub fn hlt() {
-    unsafe {
-        core::arch::asm!("hlt");
-    }
+    x86_64::instructions::hlt();
 }
