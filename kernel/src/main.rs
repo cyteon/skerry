@@ -6,14 +6,11 @@ use core::panic::PanicInfo;
 
 use limine::BaseRevision;
 
-use crate::{
-    arch::{gdt, idt},
-    drivers::serial,
-};
+use crate::drivers::serial;
 
 pub mod arch;
 pub mod drivers;
-pub mod utils;
+pub mod lib;
 
 #[unsafe(link_section = ".requests")]
 pub static BASE_REVISION: BaseRevision = BaseRevision::new();
@@ -32,8 +29,7 @@ pub extern "C" fn _start() -> ! {
         BASE_REVISION.actual_revision().unwrap()
     );
 
-    gdt::init();
-    idt::init();
+    arch::init();
 
     hlt();
 }
@@ -43,8 +39,8 @@ fn panic(_info: &PanicInfo) -> ! {
     serial_println!();
     serial_println!(
         "[{}KERNEL PANIC{}]",
-        crate::utils::log::ERROR,
-        crate::utils::log::RESET,
+        crate::lib::log::ERROR,
+        crate::lib::log::RESET,
     );
 
     serial_println!("{}", _info);
