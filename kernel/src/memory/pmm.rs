@@ -81,12 +81,26 @@ pub fn init() {
     crate::info!("memory initialized");
 }
 
-fn free_frame(frame: PhysAddr) {
+pub fn free_frame(frame: PhysAddr) {
     FRAME_ALLOCATOR.lock().free(frame);
 }
 
-fn alloc_frame() -> Option<PhysAddr> {
+pub fn alloc_frame() -> Option<PhysAddr> {
     FRAME_ALLOCATOR.lock().alloc()
+}
+
+pub fn alloc_frame_zeroed() -> Option<PhysAddr> {
+    let frame = alloc_frame()?;
+    let ptr = phys_to_virt(frame).as_mut_ptr::<u64>();
+
+    let slots = (PAGE_SIZE / 8) as usize;
+    unsafe {
+        for i in 0..slots {
+            ptr.add(i).write(0);
+        }
+    }
+
+    Some(frame)
 }
 
 fn self_test() {
