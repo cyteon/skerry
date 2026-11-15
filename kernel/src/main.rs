@@ -4,16 +4,17 @@
 
 use core::panic::PanicInfo;
 
-use limine::BaseRevision;
+use limine::{BaseRevision, request::HhdmRequest};
 
 use crate::drivers::serial;
 
 pub mod arch;
 pub mod drivers;
 pub mod lib;
+pub mod memory;
 
 #[unsafe(link_section = ".requests")]
-pub static BASE_REVISION: BaseRevision = BaseRevision::new();
+static BASE_REVISION: BaseRevision = BaseRevision::new();
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
@@ -30,6 +31,7 @@ pub extern "C" fn _start() -> ! {
     );
 
     arch::init();
+    memory::init();
 
     hlt();
 }
