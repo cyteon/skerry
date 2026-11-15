@@ -77,8 +77,7 @@ pub fn init() {
     drop(allocator);
 
     self_test();
-    crate::info!("memory self-test complete");
-    crate::info!("memory initialized");
+    crate::info!("pmm self-test complete");
 }
 
 pub fn free_frame(frame: PhysAddr) {
