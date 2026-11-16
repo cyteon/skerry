@@ -2,9 +2,11 @@
 #![no_main]
 #![feature(abi_x86_interrupt)]
 
-use core::panic::PanicInfo;
+extern crate alloc;
 
-use limine::{BaseRevision, request::HhdmRequest};
+use alloc::string::String;
+use core::panic::PanicInfo;
+use limine::BaseRevision;
 
 use crate::drivers::serial;
 

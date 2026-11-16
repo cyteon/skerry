@@ -1,3 +1,5 @@
+use core::sync::atomic::{AtomicU64, Ordering};
+
 use limine::{memmap, request::ExecutableAddressRequest};
 use x86_64::{PhysAddr, VirtAddr};
 
@@ -20,6 +22,8 @@ unsafe extern "C" {
     static __data_start: u8;
     static __data_end: u8;
 }
+
+static ROOT_TABLE: AtomicU64 = AtomicU64::new(0);
 
 fn map_kernel_range(
     root: PhysAddr,
@@ -89,6 +93,7 @@ pub fn init() {
     self_test(root);
 
     crate::info!("vmm initialized");
+    ROOT_TABLE.store(root.as_u64(), Ordering::Relaxed);
 }
 
 fn map_hhdm(root: PhysAddr) {
@@ -134,4 +139,8 @@ fn self_test(root: PhysAddr) {
     );
 
     crate::info!("vmm self-test complete");
+}
+
+pub fn kernel_root() -> PhysAddr {
+    PhysAddr::new(ROOT_TABLE.load(Ordering::Relaxed))
 }

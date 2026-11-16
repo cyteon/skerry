@@ -7,6 +7,7 @@ use crate::arch::paging;
 #[unsafe(link_section = ".requests")]
 static HHDM: HhdmRequest = HhdmRequest::new();
 
+pub mod heap;
 pub mod pmm;
 pub mod vmm;
 
@@ -20,6 +21,7 @@ pub fn init() {
 
     pmm::init();
     vmm::init();
+    heap::init();
 
     self_test();
 }
