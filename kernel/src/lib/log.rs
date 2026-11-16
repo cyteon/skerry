@@ -33,7 +33,7 @@ macro_rules! debug {
 #[macro_export]
 macro_rules! warn {
     ($($arg:tt)*) => {
-        serial_println!(
+        crate::serial_println!(
             "{}WARN {} {}: {}",
             crate::lib::log::WARN,
             crate::lib::log::RESET,
@@ -46,7 +46,7 @@ macro_rules! warn {
 #[macro_export]
 macro_rules! error {
     ($($arg:tt)*) => {
-        serial_println!(
+        crate::serial_println!(
             "{}ERROR{} {}: {}",
             crate::lib::log::ERROR,
             crate::lib::log::RESET,

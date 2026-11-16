@@ -10,6 +10,7 @@ use limine::BaseRevision;
 
 use crate::drivers::serial;
 
+pub mod acpi;
 pub mod arch;
 pub mod drivers;
 pub mod lib;
@@ -34,6 +35,7 @@ pub extern "C" fn _start() -> ! {
 
     arch::init();
     memory::init();
+    acpi::init();
 
     hlt();
 }

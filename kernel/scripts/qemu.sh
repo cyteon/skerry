@@ -27,4 +27,10 @@ xorriso -as mkisofs -R -r -J \
     --efi-boot boot/limine/limine-uefi-cd.bin \
     "$ISO_ROOT" -o "$ISO"
 
-qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio
+if [ "$2" = "--uefi" ]; then
+    qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio \
+        -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+        -drive if=pflash,format=raw,file=./OVMF.fd
+else
+    qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio
+fi
