@@ -1,4 +1,9 @@
-use x86_64::{PhysAddr, VirtAddr, instructions::tlb, registers::control::Cr3};
+use x86_64::{
+    PhysAddr, VirtAddr,
+    instructions::tlb,
+    registers::control::{Cr3, Cr3Flags},
+    structures::paging::PhysFrame,
+};
 
 use crate::memory::{phys_to_virt, pmm::alloc_frame_zeroed};
 
@@ -10,6 +15,13 @@ pub const NO_EXECUTE: u64 = 1 << 63;
 
 const ADDR_MASK: u64 = 0x000F_FFFF_FFFF_F000;
 
+pub fn activate(root: PhysAddr) {
+    let frame = PhysFrame::containing_address(root);
+    unsafe { Cr3::write(frame, Cr3Flags::empty()) };
+
+    crate::info!("activated page table at {:#x}", root);
+}
+
 fn index(virt: VirtAddr, level: u8) -> usize {
     let shift = 12 + 9 * (level as u64 - 1);
     ((virt.as_u64() >> shift) & 0x1FF) as usize
@@ -20,9 +32,8 @@ fn read_entry(table: PhysAddr, index: usize) -> u64 {
     unsafe { ptr.add(index).read() }
 }
 
-pub fn translate(virt: VirtAddr) -> Option<PhysAddr> {
-    let (root, _) = Cr3::read();
-    let mut table = root.start_address();
+pub fn translate_in(root: PhysAddr, virt: VirtAddr) -> Option<PhysAddr> {
+    let mut table = root;
 
     for level in (1..=4).rev() {
         let entry = read_entry(table, index(virt, level));
@@ -46,6 +57,11 @@ pub fn translate(virt: VirtAddr) -> Option<PhysAddr> {
     }
 
     None
+}
+
+pub fn translate(virt: VirtAddr) -> Option<PhysAddr> {
+    let root = Cr3::read().0.start_address();
+    translate_in(root, virt)
 }
 
 fn write_entry(table: PhysAddr, index: usize, entry: u64) {

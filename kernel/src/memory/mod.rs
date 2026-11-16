@@ -8,6 +8,7 @@ use crate::arch::paging;
 static HHDM: HhdmRequest = HhdmRequest::new();
 
 pub mod pmm;
+pub mod vmm;
 
 static HHDM_OFFSET: AtomicU64 = AtomicU64::new(0);
 
@@ -18,9 +19,9 @@ pub fn init() {
     HHDM_OFFSET.store(hhdm_offset, Ordering::Relaxed);
 
     pmm::init();
+    vmm::init();
 
     self_test();
-    crate::info!("memory self-test complete");
 }
 
 pub fn phys_to_virt(phys: PhysAddr) -> VirtAddr {
@@ -50,4 +51,7 @@ fn self_test() {
         paging::map_page(root, virt, frame, paging::WRITABLE | paging::NO_EXECUTE),
         Err(paging::MapError::AlreadyMapped)
     ));
+
+    crate::info!("memory self-test complete");
+    crate::info!("memory initialized");
 }

@@ -1,4 +1,7 @@
-use limine::{memmap::MEMMAP_USABLE, request::MemmapRequest};
+use limine::{
+    memmap::{Entry, MEMMAP_USABLE},
+    request::MemmapRequest,
+};
 use spin::Mutex;
 use x86_64::PhysAddr;
 
@@ -45,7 +48,7 @@ impl FrameAllocator {
     }
 }
 
-const PAGE_SIZE: u64 = 4096;
+pub const PAGE_SIZE: u64 = 4096;
 
 pub fn init() {
     let memory_map = MEMORY_MAP.response().expect("no memory map");
@@ -77,7 +80,11 @@ pub fn init() {
     drop(allocator);
 
     self_test();
-    crate::info!("pmm self-test complete");
+}
+
+pub fn memory_map() -> &'static [&'static Entry] {
+    let memory_map = MEMORY_MAP.response().expect("no memory map");
+    memory_map.entries()
 }
 
 pub fn free_frame(frame: PhysAddr) {
@@ -144,4 +151,6 @@ fn self_test() {
 
     free_frame(new_a);
     free_frame(b);
+
+    crate::info!("pmm self-test complete");
 }

@@ -27,4 +27,4 @@ xorriso -as mkisofs -R -r -J \
     --efi-boot boot/limine/limine-uefi-cd.bin \
     "$ISO_ROOT" -o "$ISO"
 
-qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio
+qemu-system-x86_64 -cdrom "$ISO" -m 512M -no-shutdown -no-reboot -serial stdio -d int,cpu_reset
