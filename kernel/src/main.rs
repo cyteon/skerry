@@ -4,7 +4,6 @@
 
 extern crate alloc;
 
-use alloc::string::String;
 use core::panic::PanicInfo;
 use limine::BaseRevision;
 

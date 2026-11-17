@@ -27,12 +27,12 @@ pub fn locate() -> RootTable {
     crate::debug!("rsdp revision: {}", revision);
 
     if revision == 0 {
-        let rsdt_addr = unsafe { rsdp.cast::<u8>().add(16).cast::<u32>().read_unaligned() };
+        let rsdt_addr = unsafe { rsdp.cast::<u8>().add(16).cast::<u32>().read() };
         crate::debug!("rsdt address: {:#x}", rsdt_addr);
 
         return RootTable::Rsdt(rsdt_addr);
     } else if revision >= 2 {
-        let xsdt_addr = unsafe { rsdp.cast::<u8>().add(24).cast::<u64>().read_unaligned() };
+        let xsdt_addr = unsafe { rsdp.cast::<u8>().add(24).cast::<u64>().read() };
         crate::debug!("xsdt address: {:#x}", xsdt_addr);
 
         return RootTable::Xsdt(xsdt_addr);

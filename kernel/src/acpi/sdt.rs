@@ -10,14 +10,14 @@ pub fn tables(root: &RootTable) -> Vec<PhysAddr> {
             let signature = unsafe { ptr.cast::<[u8; 4]>().read() };
             assert_eq!(&signature, b"RSDT");
 
-            let length = unsafe { ptr.cast::<u8>().add(4).cast::<u32>().read_unaligned() };
+            let length = unsafe { ptr.cast::<u8>().add(4).cast::<u32>().read() };
             let entry_count = (length - 36) / 4;
 
             let mut entries = Vec::new();
             for i in 0..entry_count {
                 let entry_ptr =
                     unsafe { ptr.cast::<u8>().add(36 + (i * 4) as usize).cast::<u32>() };
-                let entry_addr = unsafe { entry_ptr.read_unaligned() } as u64;
+                let entry_addr = unsafe { entry_ptr.read() } as u64;
                 entries.push(PhysAddr::new(entry_addr));
             }
 
@@ -29,14 +29,14 @@ pub fn tables(root: &RootTable) -> Vec<PhysAddr> {
             let signature = unsafe { ptr.cast::<[u8; 4]>().read() };
             assert_eq!(&signature, b"XSDT");
 
-            let length = unsafe { ptr.cast::<u8>().add(4).cast::<u32>().read_unaligned() };
+            let length = unsafe { ptr.cast::<u8>().add(4).cast::<u32>().read() };
             let entry_count = (length - 36) / 8;
 
             let mut entries = Vec::new();
             for i in 0..entry_count {
                 let entry_ptr =
                     unsafe { ptr.cast::<u8>().add(36 + (i * 8) as usize).cast::<u64>() };
-                let entry_addr = unsafe { entry_ptr.read_unaligned() };
+                let entry_addr = unsafe { entry_ptr.read() };
                 entries.push(PhysAddr::new(entry_addr));
             }
 

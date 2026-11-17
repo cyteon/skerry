@@ -1,10 +1,25 @@
 use core::str::from_utf8;
 
+use alloc::vec::Vec;
+use x86_64::PhysAddr;
+
 use crate::memory::phys_to_virt;
 
+mod hpet;
 mod madt;
 mod rsdp;
 mod sdt;
+
+pub struct AcipInfo {
+    pub local_apic_addr: PhysAddr,
+    pub cpus: Vec<madt::Cpu>,
+    pub ioapics: Vec<madt::IoApic>,
+    pub interrupt_overrides: Vec<madt::InterruptOverride>,
+    pub legacy_pics_installed: bool,
+    pub hpet: Option<hpet::Hpet>,
+}
+
+static ACPI_INFO: spin::Once<AcipInfo> = spin::Once::new();
 
 pub fn init() {
     let table = rsdp::locate();
@@ -24,9 +39,25 @@ pub fn init() {
 
     let hpet_addr = sdt::find(&table, b"HPET");
 
-    if let Some(addr) = hpet_addr {
-        // todo: hpet stuff
+    let hpet = if let Some(addr) = hpet_addr {
+        hpet::parse(addr)
     } else {
         crate::warn!("no hpet found");
-    }
+        None
+    };
+
+    ACPI_INFO.call_once(|| AcipInfo {
+        local_apic_addr: PhysAddr::new(madt.local_apic_addr as u64),
+        cpus: madt.cpus,
+        ioapics: madt.ioapics,
+        interrupt_overrides: madt.interrupt_overrides,
+        legacy_pics_installed: madt.legacy_pics_installed,
+        hpet,
+    });
+
+    crate::info!("acpi info initialized");
+}
+
+pub fn info() -> &'static AcipInfo {
+    ACPI_INFO.get().expect("acpi info not initialized")
 }
