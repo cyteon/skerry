@@ -36,6 +36,8 @@ pub extern "C" fn _start() -> ! {
     memory::init();
     acpi::init();
 
+    arch::init_interrupts();
+
     hlt();
 }
 
