@@ -2,7 +2,7 @@ use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::{
     acpi,
-    arch::{paging, pic},
+    arch::{paging, pic, pit},
     memory::{phys_to_virt, vmm},
 };
 
@@ -12,6 +12,11 @@ const LAPIC_ID: u64 = 0x20;
 const LAPIC_VERSION: u64 = 0x30;
 const TPR: u64 = 0x80;
 const EOI: u64 = 0xB0;
+
+const LVT_TIMER: u64 = 0x320;
+const TIMER_INITIAL: u64 = 0x380;
+const TIMER_CURRENT: u64 = 0x390;
+const TIMER_DIVIDE: u64 = 0x3E0;
 
 pub fn init() {
     let acpi = acpi::info();
@@ -45,6 +50,32 @@ pub fn init() {
         id,
         version & 0xFF
     );
+}
+
+// ticks per ms
+fn calibrate_timer() -> u32 {
+    write_reg(TIMER_DIVIDE, 0b0011);
+    write_reg(LVT_TIMER, 1 << 16);
+    write_reg(TIMER_INITIAL, u32::MAX);
+
+    pit::wait_ms(10);
+
+    let elapsed = u32::MAX - read_reg(TIMER_CURRENT);
+    write_reg(TIMER_INITIAL, 0);
+
+    elapsed / 10
+}
+
+const TICK_MS: u32 = 1;
+pub fn init_timer() {
+    let ticks_per_ms = calibrate_timer();
+    crate::debug!("lapic timer calibrated to {} ticks/ms", ticks_per_ms);
+
+    write_reg(TIMER_DIVIDE, 0b0011);
+    write_reg(LVT_TIMER, 0x20 | (1 << 17));
+    write_reg(TIMER_INITIAL, ticks_per_ms * TICK_MS);
+
+    crate::info!("lapic timer initialized");
 }
 
 fn read_reg(offset: u64) -> u32 {

@@ -14,6 +14,7 @@ pub mod arch;
 pub mod drivers;
 pub mod lib;
 pub mod memory;
+pub mod time;
 
 #[unsafe(link_section = ".requests")]
 static BASE_REVISION: BaseRevision = BaseRevision::new();

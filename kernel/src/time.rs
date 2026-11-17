@@ -1,0 +1,7 @@
+use core::sync::atomic::{AtomicU64, Ordering};
+
+static TICKS: AtomicU64 = AtomicU64::new(0);
+
+pub fn tick() {
+    TICKS.fetch_add(1, Ordering::Relaxed);
+}

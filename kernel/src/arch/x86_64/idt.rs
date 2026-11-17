@@ -17,6 +17,7 @@ static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
         .set_handler_fn(segment_not_present_handler);
 
     idt[0xFF].set_handler_fn(interrupts::spurious_handler);
+    idt[0x20].set_handler_fn(interrupts::timer_handler);
 
     unsafe {
         idt.double_fault

@@ -1,6 +1,6 @@
 use x86_64::{instructions::interrupts, structures::idt::InterruptStackFrame};
 
-use crate::arch::apic;
+use crate::{arch::apic, time};
 
 pub fn enable() {
     interrupts::enable();
@@ -8,3 +8,8 @@ pub fn enable() {
 }
 
 pub extern "x86-interrupt" fn spurious_handler(_frame: InterruptStackFrame) {}
+
+pub extern "x86-interrupt" fn timer_handler(_frame: InterruptStackFrame) {
+    time::tick();
+    apic::eoi();
+}

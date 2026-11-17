@@ -6,6 +6,7 @@ pub mod interrupts;
 pub mod io;
 pub mod paging;
 pub mod pic;
+pub mod pit;
 
 pub fn init() {
     gdt::init();
@@ -14,4 +15,5 @@ pub fn init() {
 
 pub fn init_interrupts() {
     apic::init();
+    apic::init_timer();
 }
