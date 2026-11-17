@@ -21,7 +21,9 @@ static BASE_REVISION: BaseRevision = BaseRevision::new();
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
+    time::mark_boot();
     serial::init();
+    time::init_early();
 
     if !BASE_REVISION.is_supported() {
         panic!("limine base revision not supported");
