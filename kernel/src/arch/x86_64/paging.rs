@@ -10,6 +10,7 @@ use crate::memory::{phys_to_virt, pmm::alloc_frame_zeroed};
 pub const PRESENT: u64 = 1 << 0;
 pub const WRITABLE: u64 = 1 << 1;
 pub const USER_ACCESSIBLE: u64 = 1 << 2;
+pub const NO_CACHE: u64 = 1 << 4;
 pub const HUGE: u64 = 1 << 7;
 pub const NO_EXECUTE: u64 = 1 << 63;
 

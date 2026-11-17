@@ -2,6 +2,7 @@ pub mod apic;
 pub mod gdt;
 pub mod idt;
 pub mod instructions;
+pub mod interrupts;
 pub mod io;
 pub mod paging;
 pub mod pic;

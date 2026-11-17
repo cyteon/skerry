@@ -37,6 +37,7 @@ pub extern "C" fn _start() -> ! {
     acpi::init();
 
     arch::init_interrupts();
+    arch::interrupts::enable();
 
     hlt();
 }

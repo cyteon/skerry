@@ -1,6 +1,8 @@
 use spin::LazyLock;
 use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode};
 
+use crate::arch::interrupts;
+
 static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     let mut idt = InterruptDescriptorTable::new();
     idt.breakpoint.set_handler_fn(breakpoint_handler);
@@ -13,6 +15,8 @@ static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
         .set_handler_fn(stack_segment_fault_handler);
     idt.segment_not_present
         .set_handler_fn(segment_not_present_handler);
+
+    idt[0xFF].set_handler_fn(interrupts::spurious_handler);
 
     unsafe {
         idt.double_fault
