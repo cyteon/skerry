@@ -1,5 +1,8 @@
 use spin::LazyLock;
-use x86_64::structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode};
+use x86_64::{
+    PrivilegeLevel, VirtAddr,
+    structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode},
+};
 
 use crate::arch::interrupts;
 
@@ -20,6 +23,10 @@ static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     idt[0x20].set_handler_fn(interrupts::timer_handler);
 
     unsafe {
+        idt[0x80]
+            .set_handler_addr(crate::arch::syscall::entry_addr())
+            .set_privilege_level(PrivilegeLevel::Ring3);
+
         idt.double_fault
             .set_handler_fn(double_fault_handler)
             .set_stack_index(crate::arch::gdt::DOUBLE_FAULT_IST_INDEX);
