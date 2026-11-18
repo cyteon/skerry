@@ -14,7 +14,6 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(code: u64) -> ! {
-    crate::info!("exit code {}", code);
     loop {
         x86_64::instructions::interrupts::enable_and_hlt();
     }

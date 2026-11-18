@@ -31,8 +31,6 @@ extern "C" fn entry() {
 }
 
 extern "C" fn handler(frame: &mut SyscallFrame) {
-    crate::info!("syscall {} from {:#x}", frame.rax, frame.rip);
-
     let args = [
         frame.rdi, frame.rsi, frame.rdx, frame.r10, frame.r8, frame.r9,
     ];

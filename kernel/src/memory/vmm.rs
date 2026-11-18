@@ -5,6 +5,7 @@ use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{
     arch::paging,
+    elf::{USER_STACK_PAGES, USER_STACK_TOP},
     memory::{
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
@@ -97,6 +98,20 @@ pub fn init() {
 
     crate::info!("vmm initialized");
     ROOT_TABLE.store(root.as_u64(), Ordering::Relaxed);
+
+    for i in 0..=USER_STACK_PAGES {
+        let frame = pmm::alloc_frame_zeroed().expect("no frame for user stack");
+
+        paging::map_page(
+            root,
+            VirtAddr::new(USER_STACK_TOP - i * PAGE_SIZE),
+            frame,
+            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
+        )
+        .expect("failed to map user stack page");
+    }
+
+    crate::info!("mapped user stack");
 }
 
 fn map_hhdm(root: PhysAddr) {

@@ -6,12 +6,12 @@ extern crate alloc;
 
 use core::panic::PanicInfo;
 use limine::BaseRevision;
-use x86_64::VirtAddr;
 
 use crate::{
-    arch::gdt,
+    arch::{gdt, usermode},
     drivers::{framebuffer, serial},
-    memory::{phys_to_virt, vmm},
+    elf::USER_STACK_TOP,
+    memory::vmm,
 };
 
 pub mod acpi;
@@ -22,7 +22,10 @@ pub mod memory;
 pub mod syscall;
 
 pub mod console;
+pub mod elf;
 pub mod time;
+
+static HELLO: &[u8] = include_bytes!("../../target/x86_64-unknown-none/debug/hello");
 
 #[unsafe(link_section = ".requests")]
 static BASE_REVISION: BaseRevision = BaseRevision::new();
@@ -55,6 +58,13 @@ pub extern "C" fn _start() -> ! {
 
     let kernel_stack = vmm::alloc_kernel_stack(16);
     gdt::set_kernel_stack(kernel_stack);
+
+    crate::info!("boot finished in {} ms", time::now_ms());
+
+    let root = vmm::kernel_root();
+    let entry = elf::load(HELLO, root).expect("failed to load kernel");
+
+    usermode::enter(entry.as_u64(), USER_STACK_TOP);
 
     hlt();
 }
