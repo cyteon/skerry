@@ -7,13 +7,15 @@ extern crate alloc;
 use core::panic::PanicInfo;
 use limine::BaseRevision;
 
-use crate::drivers::serial;
+use crate::drivers::{framebuffer, serial};
 
 pub mod acpi;
 pub mod arch;
 pub mod drivers;
 pub mod lib;
 pub mod memory;
+
+pub mod console;
 pub mod time;
 
 #[unsafe(link_section = ".requests")]
@@ -24,6 +26,9 @@ pub extern "C" fn _start() -> ! {
     time::mark_boot();
     serial::init();
     time::init_early();
+
+    framebuffer::init();
+    console::init();
 
     if !BASE_REVISION.is_supported() {
         panic!("limine base revision not supported");
