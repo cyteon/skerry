@@ -29,14 +29,14 @@ static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
 });
 
 extern "x86-interrupt" fn breakpoint_handler(stack_frame: InterruptStackFrame) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}BREAKPOINT{}]",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 }
 
 extern "x86-interrupt" fn page_fault_handler(
@@ -45,8 +45,8 @@ extern "x86-interrupt" fn page_fault_handler(
 ) {
     use x86_64::registers::control::Cr2;
 
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}PAGE FAULT{}] at {:?}, error code: {:?}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
@@ -54,7 +54,7 @@ extern "x86-interrupt" fn page_fault_handler(
         error_code
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
@@ -63,41 +63,41 @@ extern "x86-interrupt" fn general_protection_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}GENERAL PROTECTION FAULT{}] error code: {}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
         error_code
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
 
 extern "x86-interrupt" fn invalid_opcode_handler(stack_frame: InterruptStackFrame) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}INVALID OPCODE{}]",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
 
 extern "x86-interrupt" fn divide_error_handler(stack_frame: InterruptStackFrame) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}DIVIDE ERROR{}]",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
@@ -106,15 +106,15 @@ extern "x86-interrupt" fn stack_segment_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}STACK SEGMENT FAULT{}] error code: {}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
         error_code
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
@@ -123,15 +123,15 @@ extern "x86-interrupt" fn segment_not_present_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}SEGMENT NOT PRESENT{}] error code: {}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
         error_code
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }
@@ -140,15 +140,15 @@ extern "x86-interrupt" fn double_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) -> ! {
-    crate::serial_println!();
-    crate::serial_println!(
+    crate::println!();
+    crate::println!(
         "[{}DOUBLE FAULT{}] error code: {}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
         error_code
     );
 
-    crate::serial_println!("{:#?}\n", stack_frame);
+    crate::println!("{:#?}\n", stack_frame);
 
     crate::hlt();
 }

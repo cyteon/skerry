@@ -2,7 +2,7 @@ pub const FONT: &[u8] = include_bytes!("../../assets/font.psfu");
 
 pub struct Font {
     pub glyph_start: usize,
-    pub bgp: usize,
+    pub bpg: usize,
     pub height: usize,
     pub width: usize,
 }
@@ -17,7 +17,7 @@ pub fn parse_font() -> Font {
 
         Font {
             glyph_start: u32(8) as usize,
-            bgp: u32(20) as usize,
+            bpg: u32(20) as usize,
             height: u32(24) as usize,
             width: u32(28) as usize,
         }
@@ -27,7 +27,7 @@ pub fn parse_font() -> Font {
 
         Font {
             glyph_start: 4,
-            bgp: charsize,
+            bpg: charsize,
             height: charsize,
             width: 8,
         }

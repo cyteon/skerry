@@ -52,14 +52,14 @@ pub extern "C" fn _start() -> ! {
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
-    serial_println!();
-    serial_println!(
+    println!();
+    println!(
         "[{}KERNEL PANIC{}]",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
     );
 
-    serial_println!("{}", _info);
+    println!("{}", _info);
 
     hlt();
 }

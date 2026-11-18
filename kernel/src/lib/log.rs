@@ -33,7 +33,7 @@ pub fn log(level: LogLevel, message: Arguments, module_path: &str) {
 
     let ms = time::now_ms();
 
-    crate::serial_println!(
+    crate::println!(
         "{}[{:>5}.{:03}]{} {}{}{} {}: {}",
         MUTED,
         ms / 1000,
