@@ -83,6 +83,27 @@ impl Console {
     fn newline(&mut self) {
         self.col = 0;
         self.row += 1;
+
+        if self.row >= self.rows() {
+            self.scroll();
+            self.row -= 1;
+        }
+    }
+
+    fn scroll(&mut self) {
+        let line = self.font.height * info().pitch;
+        let top = MARGIN * info().pitch;
+        let band = self.rows() * info().pitch * self.font.height;
+
+        unsafe {
+            core::ptr::copy(
+                info().addr.add(top + line),
+                info().addr.add(top),
+                band - line,
+            );
+
+            core::ptr::write_bytes(info().addr.add(top + band - line), 0, line);
+        }
     }
 
     pub fn write_char(&mut self, char: char) {

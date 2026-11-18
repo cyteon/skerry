@@ -70,15 +70,20 @@ fn write_entry(table: PhysAddr, index: usize, entry: u64) {
     unsafe { ptr.add(index).write(entry) };
 }
 
-fn next_table(table: PhysAddr, index: usize) -> Option<PhysAddr> {
+fn next_table(table: PhysAddr, index: usize, user: bool) -> Option<PhysAddr> {
     let entry = read_entry(table, index);
+    let user_flag = if user { USER_ACCESSIBLE } else { 0 };
 
     if entry & PRESENT == 0 {
         let frame = alloc_frame_zeroed()?;
-        let entry = frame.as_u64() | PRESENT | WRITABLE;
+        let entry = frame.as_u64() | PRESENT | WRITABLE | user_flag;
         write_entry(table, index, entry);
 
         return Some(frame);
+    }
+
+    if entry & user_flag != user_flag {
+        write_entry(table, index, entry | user_flag);
     }
 
     Some(PhysAddr::new(entry & ADDR_MASK))
@@ -129,9 +134,10 @@ pub fn map_page(
     phys: PhysAddr,
     flags: u64,
 ) -> Result<(), MapError> {
-    let l3 = next_table(root, index(virt, 4)).ok_or(MapError::OutOfMemory)?;
-    let l2 = next_table(l3, index(virt, 3)).ok_or(MapError::OutOfMemory)?;
-    let l1 = next_table(l2, index(virt, 2)).ok_or(MapError::OutOfMemory)?;
+    let user = flags & USER_ACCESSIBLE != 0;
+    let l3 = next_table(root, index(virt, 4), user).ok_or(MapError::OutOfMemory)?;
+    let l2 = next_table(l3, index(virt, 3), user).ok_or(MapError::OutOfMemory)?;
+    let l1 = next_table(l2, index(virt, 2), user).ok_or(MapError::OutOfMemory)?;
 
     let i = index(virt, 1);
     let entry = read_entry(l1, i);

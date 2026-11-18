@@ -9,31 +9,17 @@ use x86_64::{
     },
 };
 
-struct Selectors {
-    kernel_code: SegmentSelector,
-    kernel_data: SegmentSelector,
-    user_data: SegmentSelector,
-    user_code: SegmentSelector,
-    tss: SegmentSelector,
+pub struct Selectors {
+    pub kernel_code: SegmentSelector,
+    pub kernel_data: SegmentSelector,
+    pub user_data: SegmentSelector,
+    pub user_code: SegmentSelector,
+    pub tss: SegmentSelector,
 }
 
 pub const DOUBLE_FAULT_IST_INDEX: u16 = 0;
 
-static TSS: LazyLock<TaskStateSegment> = LazyLock::new(|| {
-    let mut tss = TaskStateSegment::new();
-
-    tss.interrupt_stack_table[DOUBLE_FAULT_IST_INDEX as usize] = {
-        const STACK_SIZE: usize = 4096 * 5;
-        static mut STACK: [u8; STACK_SIZE] = [0; STACK_SIZE];
-
-        let start = VirtAddr::from_ptr(&raw const STACK);
-        let end = start + STACK_SIZE as u64;
-
-        end
-    };
-
-    tss
-});
+static mut TSS: TaskStateSegment = TaskStateSegment::new();
 
 static GDT: LazyLock<(GlobalDescriptorTable, Selectors)> = LazyLock::new(|| {
     let mut gdt = GlobalDescriptorTable::new();
@@ -42,7 +28,7 @@ static GDT: LazyLock<(GlobalDescriptorTable, Selectors)> = LazyLock::new(|| {
     let kernel_data = gdt.append(Descriptor::kernel_data_segment());
     let user_data = gdt.append(Descriptor::user_data_segment());
     let user_code = gdt.append(Descriptor::user_code_segment());
-    let tss = gdt.append(Descriptor::tss_segment(&TSS));
+    let tss = gdt.append(Descriptor::tss_segment(unsafe { &*&raw const TSS }));
 
     (
         gdt,
@@ -56,7 +42,29 @@ static GDT: LazyLock<(GlobalDescriptorTable, Selectors)> = LazyLock::new(|| {
     )
 });
 
+pub fn set_kernel_stack(stack: VirtAddr) {
+    unsafe {
+        TSS.privilege_stack_table[0] = stack;
+    }
+}
+
+pub fn selectors() -> &'static Selectors {
+    &GDT.1
+}
+
 pub fn init() {
+    unsafe {
+        TSS.interrupt_stack_table[DOUBLE_FAULT_IST_INDEX as usize] = {
+            const STACK_SIZE: usize = 4096 * 5;
+            static mut STACK: [u8; STACK_SIZE] = [0; STACK_SIZE];
+
+            let start = VirtAddr::from_ptr(&raw const STACK);
+            let end = start + STACK_SIZE as u64;
+
+            end
+        };
+    }
+
     GDT.0.load();
 
     unsafe {
@@ -68,5 +76,10 @@ pub fn init() {
         load_tss(GDT.1.tss);
     }
 
+    crate::debug!(
+        "user code at {:#x}, user data at {:#x}",
+        GDT.1.user_code.0,
+        GDT.1.user_data.0
+    );
     crate::info!("gdt initialized");
 }

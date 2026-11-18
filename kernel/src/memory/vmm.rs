@@ -25,6 +25,9 @@ unsafe extern "C" {
 
 static ROOT_TABLE: AtomicU64 = AtomicU64::new(0);
 
+const KERNEL_STACK_BASE: u64 = 0xffff_b000_0000_0000;
+static NEXT_STACK: AtomicU64 = AtomicU64::new(KERNEL_STACK_BASE);
+
 fn map_kernel_range(
     root: PhysAddr,
     start: u64,
@@ -143,4 +146,25 @@ fn self_test(root: PhysAddr) {
 
 pub fn kernel_root() -> PhysAddr {
     PhysAddr::new(ROOT_TABLE.load(Ordering::Relaxed))
+}
+
+pub fn alloc_kernel_stack(pages: u64) -> VirtAddr {
+    // one guard page
+    let guard = NEXT_STACK.fetch_add((pages + 1) * PAGE_SIZE, Ordering::Relaxed);
+    let bottom = guard + PAGE_SIZE;
+    let top = bottom + pages * PAGE_SIZE;
+
+    for i in 0..pages {
+        let frame = pmm::alloc_frame_zeroed().expect("no frame for kernel stack");
+
+        paging::map_page(
+            kernel_root(),
+            VirtAddr::new(bottom + i * PAGE_SIZE),
+            frame,
+            paging::WRITABLE | paging::NO_EXECUTE,
+        )
+        .expect("failed to map kernel stack page");
+    }
+
+    VirtAddr::new(top)
 }

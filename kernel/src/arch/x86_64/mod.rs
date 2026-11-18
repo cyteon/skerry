@@ -7,6 +7,7 @@ pub mod io;
 pub mod paging;
 pub mod pic;
 pub mod pit;
+pub mod usermode;
 
 pub fn init() {
     gdt::init();

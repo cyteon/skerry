@@ -6,8 +6,13 @@ extern crate alloc;
 
 use core::panic::PanicInfo;
 use limine::BaseRevision;
+use x86_64::VirtAddr;
 
-use crate::drivers::{framebuffer, serial};
+use crate::{
+    arch::gdt,
+    drivers::{framebuffer, serial},
+    memory::{phys_to_virt, vmm},
+};
 
 pub mod acpi;
 pub mod arch;
@@ -46,6 +51,9 @@ pub extern "C" fn _start() -> ! {
 
     arch::init_interrupts();
     arch::interrupts::enable();
+
+    let kernel_stack = vmm::alloc_kernel_stack(16);
+    gdt::set_kernel_stack(kernel_stack);
 
     hlt();
 }
