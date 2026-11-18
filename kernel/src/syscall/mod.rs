@@ -1,17 +1,14 @@
-mod consts;
-use consts::*;
-
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
-        WRITE => sys_write(args[0], args[1], args[2]),
+        skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
 
-        EXIT => {
+        skerry_abi::EXIT => {
             sys_exit(args[0]);
         }
 
         _ => {
             crate::error!("unknown syscall: {}", number);
-            ERR
+            skerry_abi::ERR_NO_SYSCALL
         }
     }
 }
@@ -26,12 +23,12 @@ fn sys_exit(code: u64) -> ! {
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
     if fd != 1 {
         crate::error!("write: invalid fd {}", fd);
-        return ERR;
+        return skerry_abi::ERR_BAD_FD;
     }
 
     let Some(bytes) = slice(ptr, len) else {
         crate::error!("write: invalid pointer {:x} or length {}", ptr, len);
-        return ERR;
+        return skerry_abi::ERR_BAD_ADDR;
     };
 
     for &byte in bytes {
