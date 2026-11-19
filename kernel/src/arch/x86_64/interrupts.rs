@@ -11,5 +11,5 @@ pub extern "x86-interrupt" fn spurious_handler(_frame: InterruptStackFrame) {}
 
 pub extern "x86-interrupt" fn timer_handler(_frame: InterruptStackFrame) {
     time::tick();
-    apic::eoi();
+    apic::local::eoi();
 }

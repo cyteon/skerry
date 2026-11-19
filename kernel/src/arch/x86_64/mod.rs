@@ -16,6 +16,8 @@ pub fn init() {
 }
 
 pub fn init_interrupts() {
-    apic::init();
-    apic::init_timer();
+    apic::local::init();
+    apic::local::init_timer();
+
+    apic::ioapic::init();
 }

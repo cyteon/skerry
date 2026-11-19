@@ -6,7 +6,7 @@ use x86_64::PhysAddr;
 use crate::memory::phys_to_virt;
 
 mod hpet;
-mod madt;
+pub mod madt;
 mod rsdp;
 mod sdt;
 
