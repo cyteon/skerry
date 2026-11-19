@@ -1,5 +1,5 @@
 [workspace]
-members = ["kernel", "abi", "user/libskerry", "user/hello"]
+members = ["kernel", "abi", "user/libskerry", "user/shell"]
 resolver = "2"
 
 [profile.dev]

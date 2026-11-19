@@ -57,12 +57,12 @@ pub extern "C" fn _start() -> ! {
     let kernel_stack = vmm::alloc_kernel_stack(16);
     gdt::set_kernel_stack(kernel_stack);
 
-    crate::info!("boot finished in {} ms", time::now_ms());
+    crate::info!("boot finished in {} ms, starting shell", time::now_ms());
 
     let root = vmm::kernel_root();
 
-    let hello_program = elf::load_module("/boot/hello").unwrap();
-    let entry = elf::load(hello_program, root).expect("failed to load kernel");
+    let shell = elf::load_module("/boot/shell").unwrap();
+    let entry = elf::load(shell, root).expect("failed to load shell");
 
     usermode::enter(entry.as_u64(), USER_STACK_TOP);
 
