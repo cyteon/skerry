@@ -25,8 +25,6 @@ pub mod console;
 pub mod elf;
 pub mod time;
 
-static HELLO: &[u8] = include_bytes!("../../target/x86_64-unknown-none/debug/hello");
-
 #[unsafe(link_section = ".requests")]
 static BASE_REVISION: BaseRevision = BaseRevision::new();
 
@@ -62,7 +60,9 @@ pub extern "C" fn _start() -> ! {
     crate::info!("boot finished in {} ms", time::now_ms());
 
     let root = vmm::kernel_root();
-    let entry = elf::load(HELLO, root).expect("failed to load kernel");
+
+    let hello_program = elf::load_module("/boot/hello").unwrap();
+    let entry = elf::load(hello_program, root).expect("failed to load kernel");
 
     usermode::enter(entry.as_u64(), USER_STACK_TOP);
 

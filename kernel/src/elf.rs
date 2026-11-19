@@ -1,3 +1,4 @@
+use limine::request::ModulesRequest;
 use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{
@@ -16,6 +17,9 @@ pub enum ElfError {
     BadSegment,
     OutOfMemory,
 }
+
+#[unsafe(link_section = ".requests")]
+static MODULES: ModulesRequest = ModulesRequest::new();
 
 pub const USER_END: u64 = 0x0000_8000_0000_0000;
 pub const USER_STACK_TOP: u64 = 0x0000_7fff_ffff_0000;
@@ -140,4 +144,18 @@ fn load_segment(
 
         page += PAGE_SIZE;
     }
+}
+
+pub fn load_module(path: &str) -> Option<&'static [u8]> {
+    let modules = MODULES.response().unwrap().modules();
+
+    for file in modules {
+        let fp = file.path();
+
+        if fp == path {
+            return Some(file.data());
+        }
+    }
+
+    None
 }
