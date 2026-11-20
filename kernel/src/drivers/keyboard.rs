@@ -1,6 +1,8 @@
 use pc_keyboard::{DecodedKey, HandleControl, PS2Keyboard, ScancodeSet1, layouts};
 use spin::Mutex;
 
+use crate::arch::instructions::without_interrupts;
+
 struct RawBuffer {
     buffer: [u8; 128],
     head: usize,
@@ -10,22 +12,22 @@ struct RawBuffer {
 
 impl RawBuffer {
     pub fn push(&mut self, byte: u8) {
-        if self.head == self.buffer.len() {
+        if self.len == self.buffer.len() {
             return;
         }
 
         self.buffer[self.head] = byte;
-        self.head += 1;
+        self.head = (self.head + 1) % self.buffer.len();
         self.len += 1;
     }
 
     pub fn pop(&mut self) -> Option<u8> {
-        if self.head == self.tail {
+        if self.len == 0 {
             return None;
         }
 
         let byte = self.buffer[self.tail];
-        self.tail += 1;
+        self.tail = (self.tail + 1) % self.buffer.len();
         self.len -= 1;
 
         Some(byte)
@@ -56,10 +58,12 @@ pub fn push_scancode(byte: u8) {
 }
 
 fn pop_scancode() -> Option<u8> {
-    let mut scancodes = SCANCODES.lock();
-    let byte = scancodes.pop()?;
+    without_interrupts(|| {
+        let mut scancodes = SCANCODES.lock();
+        let byte = scancodes.pop()?;
 
-    Some(byte)
+        Some(byte)
+    })
 }
 
 pub fn next_key() -> Option<Key> {

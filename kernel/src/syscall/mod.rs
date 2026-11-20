@@ -1,6 +1,7 @@
 use alloc::string::String;
 
 use crate::{
+    arch,
     drivers::keyboard::{self, next_char},
     tty,
 };
@@ -9,7 +10,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
         skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
 
-        skerry_abi::READ => read(args[0], args[1], args[2]),
+        skerry_abi::READ => sys_read(args[0], args[1], args[2]),
 
         skerry_abi::EXIT => {
             sys_exit(args[0]);
@@ -24,7 +25,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 
 fn sys_exit(code: u64) -> ! {
     loop {
-        x86_64::instructions::interrupts::enable_and_hlt();
+        arch::instructions::enable_and_hlt();
     }
 }
 
@@ -46,7 +47,7 @@ fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
     len as i64
 }
 
-fn read(fd: u64, ptr: u64, len: u64) -> i64 {
+fn sys_read(fd: u64, ptr: u64, len: u64) -> i64 {
     if fd != skerry_abi::STDIN {
         crate::error!("read: invalid fd {}", fd);
         return skerry_abi::ERR_BAD_FD;
