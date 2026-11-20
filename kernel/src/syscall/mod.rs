@@ -1,3 +1,10 @@
+use alloc::string::String;
+
+use crate::{
+    drivers::keyboard::{self, next_char},
+    tty,
+};
+
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
         skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
@@ -45,17 +52,20 @@ fn read(fd: u64, ptr: u64, len: u64) -> i64 {
         return skerry_abi::ERR_BAD_FD;
     }
 
-    let test_input = b"hi from read\n";
-
     let Some(buf) = slice_mut(ptr, len) else {
         crate::error!("read: invalid pointer {:x} or length {}", ptr, len);
         return skerry_abi::ERR_BAD_ADDR;
     };
 
-    let bytes_to_copy = core::cmp::min(buf.len(), test_input.len());
-    buf[..bytes_to_copy].copy_from_slice(&test_input[..bytes_to_copy]);
+    loop {
+        while let Some(char) = keyboard::next_char() {
+            if tty::input(char) {
+                return tty::get_line(buf) as i64;
+            }
+        }
 
-    bytes_to_copy as i64
+        x86_64::instructions::interrupts::enable_and_hlt();
+    }
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {

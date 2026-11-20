@@ -23,6 +23,8 @@ static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     idt[0x20].set_handler_fn(interrupts::timer_handler);
 
     unsafe {
+        idt[0x21].set_handler_fn(interrupts::keyboard_handler);
+
         idt[0x80]
             .set_handler_addr(crate::arch::syscall::entry_addr())
             .set_privilege_level(PrivilegeLevel::Ring3);

@@ -7,6 +7,7 @@ edition = "2024"
 skerry-abi = { path = "../abi" }
 limine = "0.6.5"
 spin = "0.12.3"
+pc-keyboard = "0.9.0"
 
 [target.x86_64-unknown-none.dependencies]
 x86_64 = { version = "0.15.5", default-features = false, features = [

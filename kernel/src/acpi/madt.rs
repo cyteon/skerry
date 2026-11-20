@@ -24,14 +24,14 @@ pub struct InterruptOverride {
     pub trigger: TriggerMode,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum Polarity {
     BusDefault,
     ActiveHigh,
     ActiveLow,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum TriggerMode {
     BusDefault,
     Edge,

@@ -3,7 +3,10 @@ use core::sync::atomic::{AtomicU64, Ordering};
 use x86_64::VirtAddr;
 
 use crate::{
-    acpi::{self, madt::IoApic},
+    acpi::{
+        self,
+        madt::{IoApic, Polarity, TriggerMode},
+    },
     arch::paging,
     memory::{phys_to_virt, vmm},
 };
@@ -50,6 +53,32 @@ pub fn init() {
         ioapic.apic_addr.as_u64(),
         count
     );
+
+    for pin in 0..count {
+        write(0x10 + pin * 2, 1 << 16);
+        write(0x11 + pin * 2, 0);
+    }
+}
+
+pub fn route(gsi: u32, vector: u8, apic_id: u8, polarity: Polarity, trigger: TriggerMode) {
+    let ioapic = IOAPIC.get().expect("i/o apic not initialized");
+
+    let pin = gsi - ioapic.gsi_base;
+
+    let mut low = vector as u32;
+
+    if polarity == Polarity::ActiveLow {
+        low |= 1 << 13;
+    }
+
+    if trigger == TriggerMode::Level {
+        low |= 1 << 15;
+    }
+
+    let high = (apic_id as u32) << 24;
+
+    write(0x10 + pin * 2, low);
+    write(0x11 + pin * 2, high);
 }
 
 fn read(reg: u32) -> u32 {

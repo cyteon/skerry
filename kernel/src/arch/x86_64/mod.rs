@@ -1,3 +1,5 @@
+use crate::acpi;
+
 pub mod apic;
 pub mod gdt;
 pub mod idt;
@@ -20,4 +22,9 @@ pub fn init_interrupts() {
     apic::local::init_timer();
 
     apic::ioapic::init();
+
+    let (gsi, polarity, trigger) = acpi::irq_to_gsi(1);
+
+    // keyboard
+    apic::ioapic::route(gsi, 0x21, 0, polarity, trigger);
 }

@@ -9,7 +9,7 @@ use limine::BaseRevision;
 
 use crate::{
     arch::{gdt, usermode},
-    drivers::{framebuffer, serial},
+    drivers::{framebuffer, keyboard, serial},
     elf::USER_STACK_TOP,
     memory::vmm,
 };
@@ -24,6 +24,7 @@ pub mod syscall;
 pub mod console;
 pub mod elf;
 pub mod time;
+pub mod tty;
 
 #[unsafe(link_section = ".requests")]
 static BASE_REVISION: BaseRevision = BaseRevision::new();

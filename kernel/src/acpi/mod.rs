@@ -3,7 +3,10 @@ use core::str::from_utf8;
 use alloc::vec::Vec;
 use x86_64::PhysAddr;
 
-use crate::memory::phys_to_virt;
+use crate::{
+    acpi::madt::{Polarity, TriggerMode},
+    memory::phys_to_virt,
+};
 
 mod hpet;
 pub mod madt;
@@ -60,4 +63,30 @@ pub fn init() {
 
 pub fn info() -> &'static AcipInfo {
     ACPI_INFO.get().expect("acpi info not initialized")
+}
+
+pub fn irq_to_gsi(irq: u8) -> (u32, Polarity, TriggerMode) {
+    let acpi = info();
+
+    for override_ in &acpi.interrupt_overrides {
+        if override_.irq_source == irq {
+            let polarity = match &override_.polarity {
+                Polarity::BusDefault => Polarity::ActiveHigh,
+                p => p.clone(),
+            };
+
+            let trigger = match &override_.trigger {
+                TriggerMode::BusDefault => TriggerMode::Edge,
+                t => t.clone(),
+            };
+
+            return (override_.gsi, polarity, trigger);
+        }
+    }
+
+    (
+        irq as u32,
+        madt::Polarity::ActiveHigh,
+        madt::TriggerMode::Edge,
+    )
 }
