@@ -1,29 +1,40 @@
 #![no_std]
 #![no_main]
 
-use core::panic::PanicInfo;
+use core::{
+    panic::PanicInfo,
+    sync::atomic::{AtomicPtr, AtomicUsize, Ordering},
+};
 
 pub mod io;
 pub mod syscall;
 
-#[unsafe(naked)]
-#[unsafe(no_mangle)]
-extern "C" fn _start() -> ! {
-    core::arch::naked_asm!(
-        "and rsp, -16",
-        "call {start}",
-        "ud2",
-        start = sym start,
-    )
-}
+static ARGS_PTR: AtomicPtr<u8> = AtomicPtr::new(core::ptr::null_mut());
+static ARGS_LEN: AtomicUsize = AtomicUsize::new(0);
 
-extern "C" fn start() -> ! {
+#[unsafe(no_mangle)]
+extern "C" fn _start(args_ptr: *mut u8, args_len: usize) -> ! {
+    ARGS_PTR.store(args_ptr, Ordering::Relaxed);
+    ARGS_LEN.store(args_len, Ordering::Relaxed);
+
     unsafe extern "Rust" {
         fn main() -> i64;
     }
 
     let code = unsafe { main() };
     syscall::exit(code);
+}
+
+pub fn args() -> &'static str {
+    let len = ARGS_LEN.load(Ordering::Relaxed);
+
+    if len == 0 {
+        return "";
+    }
+
+    let ptr = ARGS_PTR.load(Ordering::Relaxed);
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
+    core::str::from_utf8(bytes).unwrap_or("")
 }
 
 #[panic_handler]

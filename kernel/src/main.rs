@@ -63,7 +63,7 @@ pub extern "C" fn _start() -> ! {
     let root = vmm::kernel_root();
 
     let shell = elf::load_module("/boot/shell").unwrap();
-    process::launch(shell);
+    process::launch(shell, b"");
 }
 
 #[panic_handler]

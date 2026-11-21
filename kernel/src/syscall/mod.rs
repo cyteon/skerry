@@ -21,7 +21,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 
 fn sys_exit(code: u64) -> ! {
     let shell = elf::load_module("/boot/shell").expect("failed to load shell");
-    process::launch(shell);
+    process::launch(shell, b"");
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -61,14 +61,17 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
         );
         return skerry_abi::ERR_BAD_ADDR;
     };
-    let args = core::str::from_utf8(arg_bytes).unwrap();
+
+    let mut args_buf = [0u8; 256];
+    args_buf[..arg_bytes.len()].copy_from_slice(arg_bytes);
+    let args = &args_buf[..arg_bytes.len()];
 
     let Some(elf) = elf::load_module(&format!("/boot/{}", name)) else {
         crate::error!("exec: module not found: {}", name);
         return skerry_abi::ERR;
     };
 
-    process::launch(elf);
+    process::launch(elf, args);
 }
 
 fn sys_read(fd: u64, ptr: u64, len: u64) -> i64 {
