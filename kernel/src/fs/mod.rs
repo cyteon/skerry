@@ -1,0 +1,125 @@
+use alloc::{
+    collections::BTreeMap,
+    string::{String, ToString},
+    vec::Vec,
+};
+use spin::Mutex;
+
+mod initrd;
+
+pub enum Kind {
+    File(Vec<u8>),
+    Dir(BTreeMap<String, usize>),
+}
+
+pub struct Inode {
+    pub kind: Kind,
+    pub parent: usize,
+}
+
+pub struct RamFs {
+    nodes: Vec<Option<Inode>>,
+}
+
+#[derive(Debug)]
+pub enum FsError {
+    InvalidName,
+    NotFound,
+    NotADirectory,
+    AlreadyExists,
+}
+
+pub static FS: Mutex<RamFs> = Mutex::new(RamFs { nodes: Vec::new() });
+
+impl RamFs {
+    pub fn init(&mut self) {
+        let root = Inode {
+            kind: Kind::Dir(BTreeMap::new()),
+            parent: 0,
+        };
+
+        self.nodes.push(Some(root));
+    }
+
+    pub fn create_dir(&mut self, parent: usize, name: &str) -> Result<usize, FsError> {
+        self.create(parent, name, Kind::Dir(BTreeMap::new()))
+    }
+
+    pub fn create_file(
+        &mut self,
+        parent: usize,
+        name: &str,
+        data: Vec<u8>,
+    ) -> Result<usize, FsError> {
+        self.create(parent, name, Kind::File(data))
+    }
+
+    fn create(&mut self, parent: usize, name: &str, kind: Kind) -> Result<usize, FsError> {
+        if name.is_empty() {
+            return Err(FsError::InvalidName);
+        }
+
+        match &self.node(parent)?.kind {
+            Kind::Dir(entries) => {
+                if entries.contains_key(name) {
+                    return Err(FsError::AlreadyExists);
+                }
+            }
+            Kind::File(_) => return Err(FsError::NotADirectory),
+        }
+
+        let ino = self.alloc_node(Inode { kind: kind, parent });
+
+        if let Kind::Dir(entries) = &mut self.node_mut(parent)?.kind {
+            entries.insert(name.to_string(), ino);
+        }
+
+        Ok(ino)
+    }
+
+    pub fn create_path(&mut self, path: &str) -> Result<usize, FsError> {
+        let mut current = 0;
+
+        for part in path.split('/').filter(|p| !p.is_empty() && *p != ".") {
+            let existing = match &self.node(current)?.kind {
+                Kind::Dir(entries) => entries.get(part).copied(),
+                Kind::File(_) => return Err(FsError::NotADirectory),
+            };
+
+            current = match existing {
+                Some(ino) => ino,
+                None => self.create_dir(current, part)?,
+            };
+        }
+
+        Ok(current)
+    }
+
+    fn alloc_node(&mut self, inode: Inode) -> usize {
+        let ino = self.nodes.len();
+        self.nodes.push(Some(inode));
+
+        ino
+    }
+
+    fn node(&self, ino: usize) -> Result<&Inode, FsError> {
+        self.nodes
+            .get(ino)
+            .and_then(|node| node.as_ref())
+            .ok_or(FsError::NotFound)
+    }
+
+    fn node_mut(&mut self, ino: usize) -> Result<&mut Inode, FsError> {
+        self.nodes
+            .get_mut(ino)
+            .and_then(|node| node.as_mut())
+            .ok_or(FsError::NotFound)
+    }
+}
+
+pub fn init() {
+    FS.lock().init();
+    initrd::unpack();
+
+    crate::info!("ramfs initialized");
+}

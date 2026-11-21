@@ -19,7 +19,7 @@ pub enum ElfError {
 }
 
 #[unsafe(link_section = ".requests")]
-static MODULES: ModulesRequest = ModulesRequest::new();
+pub static MODULES: ModulesRequest = ModulesRequest::new();
 
 pub const USER_END: u64 = 0x0000_8000_0000_0000;
 pub const USER_STACK_TOP: u64 = 0x0000_7fff_ffff_0000;

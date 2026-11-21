@@ -10,7 +10,7 @@ use crate::{
 };
 
 const HEAP_START: u64 = 0xffff_c000_0000_0000;
-const HEAP_SIZE: u64 = 1024 * 1024; // 1mib
+const HEAP_SIZE: u64 = 32 * 1024 * 1024;
 
 pub struct Heap {
     next: u64,

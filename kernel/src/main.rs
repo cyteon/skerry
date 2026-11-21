@@ -16,6 +16,7 @@ use crate::{
 pub mod acpi;
 pub mod arch;
 pub mod drivers;
+pub mod fs;
 pub mod lib;
 pub mod memory;
 pub mod syscall;
@@ -54,6 +55,8 @@ pub extern "C" fn _start() -> ! {
 
     arch::init_interrupts();
     arch::interrupts::enable();
+
+    fs::init();
 
     let kernel_stack = vmm::alloc_kernel_stack(16);
     gdt::set_kernel_stack(kernel_stack);

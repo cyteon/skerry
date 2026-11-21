@@ -13,12 +13,20 @@ fi
 rm -rf "$ISO_ROOT"
 mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 
-cp "$KERNEL" "$ISO_ROOT/boot/kernel"
+rm -rf target/initrd
+mkdir -p target/initrd/bin
 
 for program in shell echo; do
     cp "$(dirname "$KERNEL")/$program" "$ISO_ROOT/boot/$program"
 done
 
+for program in shell echo; do
+    cp "$(dirname "$KERNEL")/$program" "target/initrd/bin/$program"
+done
+
+tar --format=ustar -cf "$ISO_ROOT/boot/initrd.tar" -C target/initrd .
+
+cp "$KERNEL" "$ISO_ROOT/boot/kernel"
 cp limine/limine.conf "$ISO_ROOT/boot/limine/"
 
 cp target/limine/limine-bios.sys "$ISO_ROOT/boot/limine/"
