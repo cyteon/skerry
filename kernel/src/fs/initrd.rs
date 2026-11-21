@@ -1,4 +1,9 @@
-use crate::{elf::MODULES, fs::FS};
+use limine::request::ModulesRequest;
+
+use crate::fs::FS;
+
+#[unsafe(link_section = ".requests")]
+pub static MODULES: ModulesRequest = ModulesRequest::new();
 
 pub fn unpack() {
     let initrd = MODULES

@@ -1,6 +1,6 @@
 use alloc::format;
 
-use crate::{arch, drivers::keyboard, elf, process, tty};
+use crate::{arch, drivers::keyboard, elf, fs, process, tty};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
@@ -20,8 +20,10 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(code: u64) -> ! {
-    let shell = elf::load_module("/boot/shell").expect("failed to load shell");
-    process::launch(shell, b"");
+    let fs = fs::FS.lock();
+    let ino = fs.lookup("/bin/shell").expect("shell not found");
+
+    process::launch(fs, ino, b"");
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -66,12 +68,19 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
     args_buf[..arg_bytes.len()].copy_from_slice(arg_bytes);
     let args = &args_buf[..arg_bytes.len()];
 
-    let Some(elf) = elf::load_module(&format!("/boot/{}", name)) else {
-        crate::error!("exec: module not found: {}", name);
-        return skerry_abi::ERR;
+    let fs = fs::FS.lock();
+    let ino = match fs.lookup(name) {
+        Ok(ino) => ino,
+        Err(_) => {
+            let Ok(ino) = fs.lookup(&format!("/bin/{}", name)) else {
+                crate::error!("exec: file not found: {}", name);
+                return skerry_abi::ERR;
+            };
+            ino
+        }
     };
 
-    process::launch(elf, args);
+    process::launch(fs, ino, args);
 }
 
 fn sys_read(fd: u64, ptr: u64, len: u64) -> i64 {

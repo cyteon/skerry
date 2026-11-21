@@ -1,10 +1,12 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 
+use spin::MutexGuard;
 use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{
     arch::{paging, usermode},
     elf::{self, USER_STACK_PAGES, USER_STACK_TOP},
+    fs::RamFs,
     memory::{
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
@@ -15,7 +17,9 @@ use crate::{
 const IMAGE_START: u64 = 0x40_0000;
 static ELF_END: AtomicU64 = AtomicU64::new(IMAGE_START);
 
-pub fn launch(elf: &[u8], args: &[u8]) -> ! {
+pub fn launch(fs: MutexGuard<'_, RamFs>, ino: usize, args: &[u8]) -> ! {
+    let elf = fs.data(ino).expect("failed to get file data");
+
     let args_frame = remap_pages();
     let offset = PAGE_SIZE - args.len() as u64;
 
@@ -30,6 +34,8 @@ pub fn launch(elf: &[u8], args: &[u8]) -> ! {
     let root = vmm::kernel_root();
     let (entry, end) = elf::load(elf, root).expect("failed to load elf");
     ELF_END.store(end, Ordering::Relaxed);
+
+    drop(fs);
 
     usermode::enter(entry.as_u64(), rsp, args_ptr, args.len() as u64);
 }

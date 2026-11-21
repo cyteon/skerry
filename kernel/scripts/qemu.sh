@@ -17,10 +17,6 @@ rm -rf target/initrd
 mkdir -p target/initrd/bin
 
 for program in shell echo; do
-    cp "$(dirname "$KERNEL")/$program" "$ISO_ROOT/boot/$program"
-done
-
-for program in shell echo; do
     cp "$(dirname "$KERNEL")/$program" "target/initrd/bin/$program"
 done
 

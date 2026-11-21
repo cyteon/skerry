@@ -26,6 +26,7 @@ pub enum FsError {
     InvalidName,
     NotFound,
     NotADirectory,
+    NotAFile,
     AlreadyExists,
 }
 
@@ -39,6 +40,26 @@ impl RamFs {
         };
 
         self.nodes.push(Some(root));
+    }
+
+    pub fn lookup(&self, path: &str) -> Result<usize, FsError> {
+        let mut current = 0;
+
+        for part in path.split('/').filter(|p| !p.is_empty() && *p != ".") {
+            current = match &self.node(current)?.kind {
+                Kind::Dir(entries) => entries.get(part).copied().ok_or(FsError::NotFound)?,
+                Kind::File(_) => return Err(FsError::NotADirectory),
+            };
+        }
+
+        Ok(current)
+    }
+
+    pub fn data(&self, ino: usize) -> Result<&[u8], FsError> {
+        match &self.node(ino)?.kind {
+            Kind::File(data) => Ok(data),
+            Kind::Dir(_) => Err(FsError::NotAFile),
+        }
     }
 
     pub fn create_dir(&mut self, parent: usize, name: &str) -> Result<usize, FsError> {

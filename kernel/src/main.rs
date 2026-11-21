@@ -63,10 +63,10 @@ pub extern "C" fn _start() -> ! {
 
     crate::info!("boot finished in {} ms, starting shell", time::now_ms());
 
-    let root = vmm::kernel_root();
+    let fs = fs::FS.lock();
+    let ino = fs.lookup("/bin/shell").expect("shell not found");
 
-    let shell = elf::load_module("/boot/shell").unwrap();
-    process::launch(shell, b"");
+    process::launch(fs, ino, b"");
 }
 
 #[panic_handler]
