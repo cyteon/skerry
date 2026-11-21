@@ -17,6 +17,10 @@ use crate::{
 const IMAGE_START: u64 = 0x40_0000;
 static ELF_END: AtomicU64 = AtomicU64::new(IMAGE_START);
 
+const HEAP_MAX: u64 = 32 * 1024 * 1024;
+static HEAP_START: AtomicU64 = AtomicU64::new(IMAGE_START);
+static HEAP_END: AtomicU64 = AtomicU64::new(IMAGE_START);
+
 pub fn launch(fs: MutexGuard<'_, RamFs>, ino: usize, args: &[u8]) -> ! {
     let elf = fs.data(ino).expect("failed to get file data");
 
@@ -33,7 +37,10 @@ pub fn launch(fs: MutexGuard<'_, RamFs>, ino: usize, args: &[u8]) -> ! {
 
     let root = vmm::kernel_root();
     let (entry, end) = elf::load(elf, root).expect("failed to load elf");
+
     ELF_END.store(end, Ordering::Relaxed);
+    HEAP_START.store(end, Ordering::Relaxed);
+    HEAP_END.store(end, Ordering::Relaxed);
 
     drop(fs);
 
@@ -74,4 +81,36 @@ fn remap_pages() -> PhysAddr {
     }
 
     args_frame
+}
+
+pub fn sbrk(increment: u64) -> i64 {
+    let start = HEAP_START.load(Ordering::Relaxed);
+    let old_end = HEAP_END.load(Ordering::Relaxed);
+
+    let increment = (increment + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
+    let new_end = old_end + increment;
+
+    if new_end - start > HEAP_MAX {
+        return skerry_abi::ERR_NO_MEM;
+    }
+
+    let root = vmm::kernel_root();
+    let mut page = old_end;
+
+    while page < new_end {
+        let frame = pmm::alloc_frame_zeroed().expect("no frame for heap");
+
+        paging::map_page(
+            root,
+            VirtAddr::new(page),
+            frame,
+            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
+        )
+        .expect("failed to map heap page");
+
+        page += PAGE_SIZE;
+    }
+
+    HEAP_END.store(new_end, Ordering::Relaxed);
+    old_end as i64
 }

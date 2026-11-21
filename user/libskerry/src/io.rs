@@ -1,5 +1,7 @@
 use core::fmt;
 
+use alloc::string::String;
+
 pub struct Stdout;
 
 pub const STDIN: u64 = skerry_abi::STDIN;
@@ -32,4 +34,12 @@ macro_rules! println {
 
 pub fn read(fd: u64, buf: &mut [u8]) -> usize {
     crate::syscall::read(fd, buf)
+}
+
+pub fn read_line() -> String {
+    let mut buf = [0u8; 256];
+    let len = read(STDIN, &mut buf);
+    let line = core::str::from_utf8(&buf[..len]).unwrap().trim();
+
+    String::from(line)
 }

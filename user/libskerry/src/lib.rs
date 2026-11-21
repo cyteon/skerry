@@ -1,11 +1,14 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 use core::{
     panic::PanicInfo,
     sync::atomic::{AtomicPtr, AtomicUsize, Ordering},
 };
 
+pub mod heap;
 pub mod io;
 pub mod syscall;
 

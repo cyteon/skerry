@@ -35,6 +35,16 @@ pub fn exec(name: &str, args: &str) -> i64 {
     )
 }
 
+pub fn sbrk(increment: isize) -> Option<*mut u8> {
+    let ret = syscall1(skerry_abi::SBRK, increment as u64);
+
+    if ret < 0 {
+        return None;
+    }
+
+    Some(ret as *mut u8)
+}
+
 fn syscall1(num: u64, arg1: u64) -> i64 {
     let ret: i64;
 

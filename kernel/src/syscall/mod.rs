@@ -1,12 +1,13 @@
 use alloc::format;
 
-use crate::{arch, drivers::keyboard, elf, fs, process, tty};
+use crate::{drivers::keyboard, fs, process, tty};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
         skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
         skerry_abi::READ => sys_read(args[0], args[1], args[2]),
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
+        skerry_abi::SBRK => process::sbrk(args[0]),
 
         skerry_abi::EXIT => {
             sys_exit(args[0]);
