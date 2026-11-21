@@ -1,16 +1,12 @@
-use alloc::string::String;
+use alloc::format;
 
-use crate::{
-    arch,
-    drivers::keyboard::{self, next_char},
-    tty,
-};
+use crate::{arch, drivers::keyboard, elf, process, tty};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
         skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
-
         skerry_abi::READ => sys_read(args[0], args[1], args[2]),
+        skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
 
         skerry_abi::EXIT => {
             sys_exit(args[0]);
@@ -24,9 +20,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(code: u64) -> ! {
-    loop {
-        arch::instructions::enable_and_hlt();
-    }
+    let shell = elf::load_module("/boot/shell").expect("failed to load shell");
+    process::launch(shell);
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -45,6 +40,35 @@ fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
     }
 
     len as i64
+}
+
+fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
+    let Some(name_bytes) = slice(name_ptr, name_len) else {
+        crate::error!(
+            "exec: invalid name pointer {:x} or length {}",
+            name_ptr,
+            name_len
+        );
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+    let name = core::str::from_utf8(name_bytes).unwrap();
+
+    let Some(arg_bytes) = slice(arg_ptr, arg_len) else {
+        crate::error!(
+            "exec: invalid arg pointer {:x} or length {}",
+            arg_ptr,
+            arg_len
+        );
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+    let args = core::str::from_utf8(arg_bytes).unwrap();
+
+    let Some(elf) = elf::load_module(&format!("/boot/{}", name)) else {
+        crate::error!("exec: module not found: {}", name);
+        return skerry_abi::ERR;
+    };
+
+    process::launch(elf);
 }
 
 fn sys_read(fd: u64, ptr: u64, len: u64) -> i64 {

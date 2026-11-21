@@ -15,7 +15,7 @@ mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 
 cp "$KERNEL" "$ISO_ROOT/boot/kernel"
 
-for program in shell; do
+for program in shell echo; do
     cp "$(dirname "$KERNEL")/$program" "$ISO_ROOT/boot/$program"
 done
 

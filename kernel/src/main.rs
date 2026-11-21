@@ -8,9 +8,8 @@ use core::panic::PanicInfo;
 use limine::BaseRevision;
 
 use crate::{
-    arch::{gdt, usermode},
-    drivers::{framebuffer, keyboard, serial},
-    elf::USER_STACK_TOP,
+    arch::gdt,
+    drivers::{framebuffer, serial},
     memory::vmm,
 };
 
@@ -23,6 +22,7 @@ pub mod syscall;
 
 pub mod console;
 pub mod elf;
+pub mod process;
 pub mod time;
 pub mod tty;
 
@@ -63,11 +63,7 @@ pub extern "C" fn _start() -> ! {
     let root = vmm::kernel_root();
 
     let shell = elf::load_module("/boot/shell").unwrap();
-    let entry = elf::load(shell, root).expect("failed to load shell");
-
-    usermode::enter(entry.as_u64(), USER_STACK_TOP);
-
-    hlt();
+    process::launch(shell);
 }
 
 #[panic_handler]

@@ -25,7 +25,7 @@ pub const USER_END: u64 = 0x0000_8000_0000_0000;
 pub const USER_STACK_TOP: u64 = 0x0000_7fff_ffff_0000;
 pub const USER_STACK_PAGES: u64 = 16;
 
-pub fn load(elf: &[u8], root: PhysAddr) -> Result<VirtAddr, ElfError> {
+pub fn load(elf: &[u8], root: PhysAddr) -> Result<(VirtAddr, u64), ElfError> {
     let magic = elf.get(0..4).ok_or(ElfError::TooShort)?;
     if magic != b"\x7fELF" {
         return Err(ElfError::BadMagic);
@@ -67,6 +67,7 @@ pub fn load(elf: &[u8], root: PhysAddr) -> Result<VirtAddr, ElfError> {
     let phnum_bytes = elf.get(56..58).ok_or(ElfError::TooShort)?;
     let phnum = u16::from_le_bytes(phnum_bytes.try_into().unwrap());
 
+    let mut max_end = 0;
     for i in 0..phnum as u64 {
         let ph = (phoff + i * phentsize as u64) as usize;
         let header = elf
@@ -84,14 +85,17 @@ pub fn load(elf: &[u8], root: PhysAddr) -> Result<VirtAddr, ElfError> {
         let filesz = u64::from_le_bytes(header[32..40].try_into().unwrap());
         let memsz = u64::from_le_bytes(header[40..48].try_into().unwrap());
 
-        load_segment(elf, root, flags as u64, offset, vaddr, filesz, memsz);
+        let end = load_segment(elf, root, flags as u64, offset, vaddr, filesz, memsz);
+        if end > max_end {
+            max_end = end;
+        }
     }
 
     if entry >= USER_END {
         return Err(ElfError::BadSegment);
     }
 
-    Ok(VirtAddr::new(entry))
+    Ok((VirtAddr::new(entry), max_end))
 }
 
 fn load_segment(
@@ -102,7 +106,7 @@ fn load_segment(
     vaddr: u64,
     filesz: u64,
     memsz: u64,
-) {
+) -> u64 {
     let start = vaddr & !(PAGE_SIZE - 1);
     let end = (vaddr + memsz + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
 
@@ -144,6 +148,8 @@ fn load_segment(
 
         page += PAGE_SIZE;
     }
+
+    end
 }
 
 pub fn load_module(path: &str) -> Option<&'static [u8]> {
@@ -151,7 +157,6 @@ pub fn load_module(path: &str) -> Option<&'static [u8]> {
 
     for file in modules {
         let fp = file.path();
-
         if fp == path {
             return Some(file.data());
         }

@@ -99,18 +99,6 @@ pub fn init() {
     crate::info!("vmm initialized");
     ROOT_TABLE.store(root.as_u64(), Ordering::Relaxed);
 
-    for i in 0..=USER_STACK_PAGES {
-        let frame = pmm::alloc_frame_zeroed().expect("no frame for user stack");
-
-        paging::map_page(
-            root,
-            VirtAddr::new(USER_STACK_TOP - i * PAGE_SIZE),
-            frame,
-            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
-        )
-        .expect("failed to map user stack page");
-    }
-
     crate::info!("mapped user stack");
 }
 
