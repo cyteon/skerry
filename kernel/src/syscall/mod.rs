@@ -10,6 +10,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
         skerry_abi::SBRK => process::sbrk(args[0]),
         skerry_abi::OPEN => sys_open(args[0], args[1]),
+        skerry_abi::STAT => sys_stat(args[0], args[1]),
 
         skerry_abi::EXIT => {
             sys_exit(args[0]);
@@ -19,11 +20,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     }
 }
 
-fn sys_exit(code: u64) -> ! {
-    if code != 0 {
-        crate::warn!("program exited with non-zero exit code {}", code);
-    }
-
+fn sys_exit(_code: u64) -> ! {
     process::launch_shell();
 }
 
@@ -86,6 +83,38 @@ fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
     match fds::open(path) {
         Ok(fd) => fd as i64,
         Err(err) => err,
+    }
+}
+
+fn sys_stat(path_ptr: u64, path_len: u64) -> i64 {
+    let Some(path_bytes) = slice(path_ptr, path_len) else {
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+
+    let Ok(path) = core::str::from_utf8(path_bytes) else {
+        return skerry_abi::ERR_INVALID;
+    };
+
+    let fs = fs::FS.lock();
+    let ino = match fs.lookup(path) {
+        Ok(ino) => ino,
+        Err(_) => {
+            let Ok(ino) = fs.lookup(&format!("/bin/{}", path)) else {
+                return skerry_abi::ERR_NOT_FOUND;
+            };
+
+            ino
+        }
+    };
+
+    let node = match fs.node(ino) {
+        Ok(node) => node,
+        Err(_) => return skerry_abi::ERR_NOT_FOUND,
+    };
+
+    match node.kind {
+        fs::Kind::File(_) => skerry_abi::STAT_TYPE_FILE as i64,
+        fs::Kind::Dir(_) => skerry_abi::STAT_TYPE_DIR as i64,
     }
 }
 

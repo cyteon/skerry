@@ -34,20 +34,23 @@ macro_rules! println {
     }};
 }
 
-pub fn read(fd: u64, buf: &mut [u8]) -> usize {
-    let len = crate::syscall::read(fd, buf);
+pub fn read(fd: u64, buf: &mut [u8]) -> i64 {
+    crate::syscall::read(fd, buf)
+}
 
-    if len < 0 {
-        exit(1);
-    }
-
-    len as usize
+pub fn stat(path: &str) -> i64 {
+    crate::syscall::stat(path)
 }
 
 pub fn read_line() -> String {
     let mut buf = [0u8; 256];
     let len = read(STDIN, &mut buf);
-    let line = core::str::from_utf8(&buf[..len]).unwrap().trim();
+
+    if len < 0 {
+        exit(1);
+    }
+
+    let line = core::str::from_utf8(&buf[..len as usize]).unwrap().trim();
 
     String::from(line)
 }

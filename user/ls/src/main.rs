@@ -5,8 +5,15 @@ use libskerry::*;
 use skerry_abi::*;
 
 #[unsafe(no_mangle)]
-fn main() -> i64 {
+fn main() {
     let path = libskerry::args();
+    let filetype = io::stat(&path);
+
+    if filetype != skerry_abi::STAT_TYPE_DIR as i64 {
+        println!("ls: not a directory: {}", path);
+        exit(1);
+    }
+
     let fd = syscall::open(&path);
 
     if fd < 0 {
@@ -17,7 +24,7 @@ fn main() -> i64 {
             _ => println!("ls: unexpected error: {}", fd),
         }
 
-        return 0;
+        exit(1);
     }
 
     loop {
@@ -31,6 +38,4 @@ fn main() -> i64 {
         let str = core::str::from_utf8(&buf[..len as usize]).unwrap();
         print!("{}", str);
     }
-
-    0
 }

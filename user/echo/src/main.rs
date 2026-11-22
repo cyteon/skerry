@@ -4,8 +4,6 @@
 use libskerry::*;
 
 #[unsafe(no_mangle)]
-fn main() -> i64 {
+fn main() {
     println!("{}", libskerry::args());
-
-    0
 }

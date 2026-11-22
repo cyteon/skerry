@@ -11,6 +11,16 @@ pub fn read(fd: u64, buf: &mut [u8]) -> i64 {
     )
 }
 
+pub fn stat(path: &str) -> i64 {
+    let path_buf = path.as_bytes();
+
+    syscall2(
+        skerry_abi::STAT,
+        path_buf.as_ptr() as u64,
+        path_buf.len() as u64,
+    )
+}
+
 pub fn exit(code: i64) -> ! {
     syscall1(skerry_abi::EXIT, code as u64);
     loop {}

@@ -7,7 +7,7 @@ use libskerry::*;
 use skerry_abi::*;
 
 #[unsafe(no_mangle)]
-fn main() -> i64 {
+fn main() {
     loop {
         print!("skerry > ");
 

@@ -21,11 +21,11 @@ extern "C" fn _start(args_ptr: *mut u8, args_len: usize) -> ! {
     ARGS_LEN.store(args_len, Ordering::Relaxed);
 
     unsafe extern "Rust" {
-        fn main() -> i64;
+        fn main();
     }
 
-    let code = unsafe { main() };
-    syscall::exit(code);
+    unsafe { main() };
+    syscall::exit(0);
 }
 
 pub fn args() -> &'static str {
@@ -38,6 +38,10 @@ pub fn args() -> &'static str {
     let ptr = ARGS_PTR.load(Ordering::Relaxed);
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len) };
     core::str::from_utf8(bytes).unwrap_or("")
+}
+
+pub fn exit(code: i64) -> ! {
+    syscall::exit(code);
 }
 
 #[panic_handler]
