@@ -1,4 +1,3 @@
-use limine::request::ModulesRequest;
 use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{

@@ -68,7 +68,7 @@ pub fn read(fd: usize, ptr: *mut u8, len: usize) -> Option<usize> {
                 return None;
             };
 
-            let mut buf = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
+            let buf = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
             let mut bytes_read = 0;
 
             for entry in entries.iter().skip(*offest) {
@@ -94,7 +94,7 @@ pub fn read(fd: usize, ptr: *mut u8, len: usize) -> Option<usize> {
                 return None;
             };
 
-            let mut buf = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
+            let buf = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
             let bytes_to_read = core::cmp::min(len, data.len() - *offset);
 
             buf[..bytes_to_read].copy_from_slice(&data[*offset..*offset + bytes_to_read]);

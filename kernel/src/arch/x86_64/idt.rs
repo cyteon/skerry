@@ -2,7 +2,7 @@ use core::fmt::Arguments;
 
 use spin::LazyLock;
 use x86_64::{
-    PrivilegeLevel, VirtAddr,
+    PrivilegeLevel,
     registers::control::Cr2,
     structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode},
 };

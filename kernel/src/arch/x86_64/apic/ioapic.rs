@@ -1,11 +1,9 @@
-use core::sync::atomic::{AtomicU64, Ordering};
-
 use x86_64::VirtAddr;
 
 use crate::{
     acpi::{
         self,
-        madt::{IoApic, Polarity, TriggerMode},
+        madt::{Polarity, TriggerMode},
     },
     arch::paging,
     memory::{phys_to_virt, vmm},

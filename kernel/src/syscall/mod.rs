@@ -111,11 +111,9 @@ fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
-    let end = ptr.checked_add(len)?;
     Some(unsafe { core::slice::from_raw_parts_mut(ptr as *mut u8, len as usize) })
 }
 
 fn slice(ptr: u64, len: u64) -> Option<&'static [u8]> {
-    let end = ptr.checked_add(len)?;
     Some(unsafe { core::slice::from_raw_parts(ptr as *const u8, len as usize) })
 }

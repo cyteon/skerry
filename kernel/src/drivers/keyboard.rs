@@ -86,6 +86,5 @@ pub fn next_key() -> Option<Key> {
 pub fn next_char() -> Option<char> {
     match next_key()? {
         Key::Char(c) => Some(c),
-        _ => None,
     }
 }

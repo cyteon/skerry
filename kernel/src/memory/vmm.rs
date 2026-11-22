@@ -5,7 +5,6 @@ use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{
     arch::paging,
-    elf::{USER_STACK_PAGES, USER_STACK_TOP},
     memory::{
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
