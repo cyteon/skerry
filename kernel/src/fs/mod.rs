@@ -123,7 +123,7 @@ impl RamFs {
         ino
     }
 
-    fn node(&self, ino: usize) -> Result<&Inode, FsError> {
+    pub fn node(&self, ino: usize) -> Result<&Inode, FsError> {
         self.nodes
             .get(ino)
             .and_then(|node| node.as_ref())

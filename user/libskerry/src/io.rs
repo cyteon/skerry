@@ -2,6 +2,8 @@ use core::fmt;
 
 use alloc::string::String;
 
+use crate::syscall::exit;
+
 pub struct Stdout;
 
 pub const STDIN: u64 = skerry_abi::STDIN;
@@ -33,7 +35,13 @@ macro_rules! println {
 }
 
 pub fn read(fd: u64, buf: &mut [u8]) -> usize {
-    crate::syscall::read(fd, buf)
+    let len = crate::syscall::read(fd, buf);
+
+    if len < 0 {
+        exit(1);
+    }
+
+    len as usize
 }
 
 pub fn read_line() -> String {

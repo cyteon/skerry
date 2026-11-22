@@ -1,5 +1,6 @@
 #!/bin/sh
 set -e
+cargo build --workspace
 
 KERNEL="$1"
 ISO_ROOT=target/iso_root
@@ -16,7 +17,7 @@ mkdir -p "$ISO_ROOT/boot/limine" "$ISO_ROOT/EFI/BOOT"
 rm -rf target/initrd
 mkdir -p target/initrd/bin
 
-for program in shell echo; do
+for program in shell echo ls; do
     cp "$(dirname "$KERNEL")/$program" "target/initrd/bin/$program"
 done
 

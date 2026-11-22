@@ -1,13 +1,15 @@
 use alloc::format;
 
-use crate::{drivers::keyboard, fs, process, tty};
+use crate::{fs, lib::fds, process};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
         skerry_abi::WRITE => sys_write(args[0], args[1], args[2]),
-        skerry_abi::READ => sys_read(args[0], args[1], args[2]),
+        skerry_abi::READ => fds::read(args[0] as usize, args[1] as *mut u8, args[2] as usize)
+            .unwrap_or(skerry_abi::ERR_BAD_FD as usize) as i64,
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
         skerry_abi::SBRK => process::sbrk(args[0]),
+        skerry_abi::OPEN => sys_open(args[0], args[1]),
 
         skerry_abi::EXIT => {
             sys_exit(args[0]);
@@ -23,6 +25,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 fn sys_exit(code: u64) -> ! {
     if code == 101 {
         crate::error!("program panicked");
+    } else if code != 0 {
+        crate::error!("program exited with code {}", code);
     }
 
     process::launch_shell();
@@ -85,25 +89,24 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
     process::launch(fs, ino, args);
 }
 
-fn sys_read(fd: u64, ptr: u64, len: u64) -> i64 {
-    if fd != skerry_abi::STDIN {
-        crate::error!("read: invalid fd {}", fd);
-        return skerry_abi::ERR_BAD_FD;
-    }
-
-    let Some(buf) = slice_mut(ptr, len) else {
-        crate::error!("read: invalid pointer {:x} or length {}", ptr, len);
+fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
+    let Some(path_bytes) = slice(path_ptr, path_len) else {
+        crate::error!(
+            "open: invalid path pointer {:x} or length {}",
+            path_ptr,
+            path_len
+        );
         return skerry_abi::ERR_BAD_ADDR;
     };
 
-    loop {
-        while let Some(char) = keyboard::next_char() {
-            if tty::input(char) {
-                return tty::get_line(buf) as i64;
-            }
-        }
+    let path = core::str::from_utf8(path_bytes).unwrap();
 
-        x86_64::instructions::interrupts::enable_and_hlt();
+    match fds::open(path) {
+        Some(fd) => fd as i64,
+        None => {
+            crate::error!("open: file not found: {}", path);
+            skerry_abi::ERR
+        }
     }
 }
 

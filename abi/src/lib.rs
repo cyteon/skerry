@@ -5,6 +5,7 @@ pub const WRITE: u64 = 1;
 pub const READ: u64 = 2;
 pub const EXEC: u64 = 3;
 pub const SBRK: u64 = 4;
+pub const OPEN: u64 = 5;
 
 pub const ERR: i64 = -1;
 pub const ERR_NO_SYSCALL: i64 = -2;

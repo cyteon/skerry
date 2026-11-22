@@ -7,6 +7,7 @@ use crate::{
     arch::{paging, usermode},
     elf::{self, USER_STACK_PAGES, USER_STACK_TOP},
     fs::{self, RamFs},
+    lib::fds,
     memory::{
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
@@ -23,6 +24,7 @@ static HEAP_END: AtomicU64 = AtomicU64::new(IMAGE_START);
 
 pub fn launch(fs: MutexGuard<'_, RamFs>, ino: usize, args: &[u8]) -> ! {
     let elf = fs.data(ino).expect("failed to get file data");
+    fds::reset();
 
     let args_frame = remap_pages();
     let offset = PAGE_SIZE - args.len() as u64;
