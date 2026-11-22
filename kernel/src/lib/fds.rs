@@ -21,13 +21,16 @@ pub fn reset() {
     fds[2] = Some(Fd::Console);
 }
 
-pub fn open(path: &str) -> Option<usize> {
+pub fn open(path: &str) -> Result<usize, i64> {
     let fs = fs::FS.lock();
-    let ino = fs.lookup(path).ok()?;
-    let file = fs.node(ino).ok()?;
+    let ino = fs.lookup(path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
+    let file = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
 
     let mut fds = FDS.lock();
-    let fd = fds.iter().position(|fd| fd.is_none())?;
+    let fd = fds
+        .iter()
+        .position(|fd| fd.is_none())
+        .ok_or(skerry_abi::ERR_TOO_MANY_FILES)?;
 
     let fd_entry = match file.kind {
         fs::Kind::File(_) => Fd::File { ino, offset: 0 },
@@ -35,7 +38,7 @@ pub fn open(path: &str) -> Option<usize> {
     };
 
     fds[fd] = Some(fd_entry);
-    Some(fd)
+    Ok(fd)
 }
 
 pub fn read(fd: usize, ptr: *mut u8, len: usize) -> Option<usize> {

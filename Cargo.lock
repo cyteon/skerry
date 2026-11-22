@@ -54,6 +54,7 @@ name = "ls"
 version = "0.1.0"
 dependencies = [
  "libskerry",
+ "skerry-abi",
 ]
 
 [[package]]
@@ -79,6 +80,7 @@ name = "shell"
 version = "0.1.0"
 dependencies = [
  "libskerry",
+ "skerry-abi",
 ]
 
 [[package]]

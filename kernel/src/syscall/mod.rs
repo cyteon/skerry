@@ -15,18 +15,13 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
             sys_exit(args[0]);
         }
 
-        _ => {
-            crate::error!("unknown syscall: {}", number);
-            skerry_abi::ERR_NO_SYSCALL
-        }
+        _ => skerry_abi::ERR_NO_SYSCALL,
     }
 }
 
 fn sys_exit(code: u64) -> ! {
-    if code == 101 {
-        crate::error!("program panicked");
-    } else if code != 0 {
-        crate::error!("program exited with code {}", code);
+    if code != 0 {
+        crate::warn!("program exited with non-zero exit code {}", code);
     }
 
     process::launch_shell();
@@ -34,12 +29,10 @@ fn sys_exit(code: u64) -> ! {
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
     if fd != skerry_abi::STDOUT && fd != skerry_abi::STDERR {
-        crate::error!("write: invalid fd {}", fd);
         return skerry_abi::ERR_BAD_FD;
     }
 
     let Some(bytes) = slice(ptr, len) else {
-        crate::error!("write: invalid pointer {:x} or length {}", ptr, len);
         return skerry_abi::ERR_BAD_ADDR;
     };
 
@@ -52,21 +45,13 @@ fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
 
 fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
     let Some(name_bytes) = slice(name_ptr, name_len) else {
-        crate::error!(
-            "exec: invalid name pointer {:x} or length {}",
-            name_ptr,
-            name_len
-        );
         return skerry_abi::ERR_BAD_ADDR;
     };
-    let name = core::str::from_utf8(name_bytes).unwrap();
+    let Ok(name) = core::str::from_utf8(name_bytes) else {
+        return skerry_abi::ERR_INVALID;
+    };
 
     let Some(arg_bytes) = slice(arg_ptr, arg_len) else {
-        crate::error!(
-            "exec: invalid arg pointer {:x} or length {}",
-            arg_ptr,
-            arg_len
-        );
         return skerry_abi::ERR_BAD_ADDR;
     };
 
@@ -79,9 +64,9 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
         Ok(ino) => ino,
         Err(_) => {
             let Ok(ino) = fs.lookup(&format!("/bin/{}", name)) else {
-                crate::error!("exec: file not found: {}", name);
-                return skerry_abi::ERR;
+                return skerry_abi::ERR_NOT_FOUND;
             };
+
             ino
         }
     };
@@ -91,22 +76,16 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
 
 fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
     let Some(path_bytes) = slice(path_ptr, path_len) else {
-        crate::error!(
-            "open: invalid path pointer {:x} or length {}",
-            path_ptr,
-            path_len
-        );
         return skerry_abi::ERR_BAD_ADDR;
     };
 
-    let path = core::str::from_utf8(path_bytes).unwrap();
+    let Ok(path) = core::str::from_utf8(path_bytes) else {
+        return skerry_abi::ERR_INVALID;
+    };
 
     match fds::open(path) {
-        Some(fd) => fd as i64,
-        None => {
-            crate::error!("open: file not found: {}", path);
-            skerry_abi::ERR
-        }
+        Ok(fd) => fd as i64,
+        Err(err) => err,
     }
 }
 

@@ -4,6 +4,7 @@
 extern crate alloc;
 
 use libskerry::*;
+use skerry_abi::*;
 
 #[unsafe(no_mangle)]
 fn main() -> i64 {
@@ -21,6 +22,11 @@ fn main() -> i64 {
             None => (line.as_str(), ""),
         };
 
-        let _ = syscall::exec(name, args);
+        let result = syscall::exec(name, args);
+        if result == ERR_NOT_FOUND {
+            println!("shell: command not found: {}", name);
+        } else if result < 0 {
+            println!("shell: unexpected error: {}", result);
+        }
     }
 }

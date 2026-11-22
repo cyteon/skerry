@@ -42,5 +42,6 @@ pub fn args() -> &'static str {
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
+    println!("{}", _info);
     syscall::exit(101);
 }

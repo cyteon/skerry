@@ -5,3 +5,4 @@ edition = "2024"
 
 [dependencies]
 libskerry = { path = "../libskerry" }
+skerry-abi = { path = "../../abi" }
