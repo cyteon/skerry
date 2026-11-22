@@ -1,10 +1,13 @@
+use core::fmt::Arguments;
+
 use spin::LazyLock;
 use x86_64::{
     PrivilegeLevel, VirtAddr,
+    registers::control::Cr2,
     structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode},
 };
 
-use crate::arch::interrupts;
+use crate::{arch::interrupts, process};
 
 static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     let mut idt = InterruptDescriptorTable::new();
@@ -52,14 +55,18 @@ extern "x86-interrupt" fn page_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: PageFaultErrorCode,
 ) {
-    use x86_64::registers::control::Cr2;
+    let addr = Cr2::read();
+
+    if error_code.contains(PageFaultErrorCode::USER_MODE) {
+        user_fault("page fault", &stack_frame, format_args!("{:?}", error_code));
+    }
 
     crate::println!();
     crate::println!(
         "[{}PAGE FAULT{}] at {:?}, error code: {:?}",
         crate::lib::log::ERROR,
         crate::lib::log::RESET,
-        Cr2::read(),
+        addr,
         error_code
     );
 
@@ -72,6 +79,14 @@ extern "x86-interrupt" fn general_protection_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
+    if is_user(&stack_frame) {
+        user_fault(
+            "general protection fault",
+            &stack_frame,
+            format_args!("error code {:?}", error_code),
+        );
+    }
+
     crate::println!();
     crate::println!(
         "[{}GENERAL PROTECTION FAULT{}] error code: {}",
@@ -86,6 +101,10 @@ extern "x86-interrupt" fn general_protection_fault_handler(
 }
 
 extern "x86-interrupt" fn invalid_opcode_handler(stack_frame: InterruptStackFrame) {
+    if is_user(&stack_frame) {
+        user_fault("invalid opcode", &stack_frame, format_args!(""));
+    }
+
     crate::println!();
     crate::println!(
         "[{}INVALID OPCODE{}]",
@@ -99,6 +118,10 @@ extern "x86-interrupt" fn invalid_opcode_handler(stack_frame: InterruptStackFram
 }
 
 extern "x86-interrupt" fn divide_error_handler(stack_frame: InterruptStackFrame) {
+    if is_user(&stack_frame) {
+        user_fault("divide error", &stack_frame, format_args!(""));
+    }
+
     crate::println!();
     crate::println!(
         "[{}DIVIDE ERROR{}]",
@@ -115,6 +138,14 @@ extern "x86-interrupt" fn stack_segment_fault_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
+    if is_user(&stack_frame) {
+        user_fault(
+            "stack segment fault",
+            &stack_frame,
+            format_args!("{:?}", error_code),
+        );
+    }
+
     crate::println!();
     crate::println!(
         "[{}STACK SEGMENT FAULT{}] error code: {}",
@@ -132,6 +163,14 @@ extern "x86-interrupt" fn segment_not_present_handler(
     stack_frame: InterruptStackFrame,
     error_code: u64,
 ) {
+    if is_user(&stack_frame) {
+        user_fault(
+            "segment not present",
+            &stack_frame,
+            format_args!("{:?}", error_code),
+        );
+    }
+
     crate::println!();
     crate::println!(
         "[{}SEGMENT NOT PRESENT{}] error code: {}",
@@ -165,4 +204,19 @@ extern "x86-interrupt" fn double_fault_handler(
 pub fn init() {
     IDT.load();
     crate::info!("idt initialized");
+}
+
+fn is_user(frame: &InterruptStackFrame) -> bool {
+    frame.code_segment.rpl() == PrivilegeLevel::Ring3
+}
+
+fn user_fault(name: &str, frame: &InterruptStackFrame, detail: Arguments) {
+    crate::error!(
+        "program crashed due to {} at {:#x}: {}",
+        name,
+        frame.instruction_pointer,
+        detail
+    );
+
+    process::launch_shell();
 }

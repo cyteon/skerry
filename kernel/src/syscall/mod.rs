@@ -21,10 +21,11 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(code: u64) -> ! {
-    let fs = fs::FS.lock();
-    let ino = fs.lookup("/bin/shell").expect("shell not found");
+    if code == 101 {
+        crate::error!("program panicked");
+    }
 
-    process::launch(fs, ino, b"");
+    process::launch_shell();
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {

@@ -12,6 +12,10 @@ fn main() -> i64 {
 
         let line = io::read_line();
 
+        if line.is_empty() {
+            continue;
+        }
+
         let (name, args) = match line.split_once(' ') {
             Some((name, args)) => (name, args),
             None => (line.as_str(), ""),

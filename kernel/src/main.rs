@@ -62,11 +62,7 @@ pub extern "C" fn _start() -> ! {
     gdt::set_kernel_stack(kernel_stack);
 
     crate::info!("boot finished in {} ms, starting shell", time::now_ms());
-
-    let fs = fs::FS.lock();
-    let ino = fs.lookup("/bin/shell").expect("shell not found");
-
-    process::launch(fs, ino, b"");
+    process::launch_shell();
 }
 
 #[panic_handler]

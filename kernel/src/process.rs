@@ -6,7 +6,7 @@ use x86_64::{PhysAddr, VirtAddr};
 use crate::{
     arch::{paging, usermode},
     elf::{self, USER_STACK_PAGES, USER_STACK_TOP},
-    fs::RamFs,
+    fs::{self, RamFs},
     memory::{
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
@@ -63,6 +63,12 @@ fn remap_pages() -> PhysAddr {
         page += PAGE_SIZE;
     }
 
+    let mut page = HEAP_START.load(Ordering::Relaxed);
+    while page < HEAP_END.load(Ordering::Relaxed) {
+        let _ = paging::unmap_page(root, VirtAddr::new(page));
+        page += PAGE_SIZE;
+    }
+
     let mut args_frame = PhysAddr::new(0);
     for i in 1..=USER_STACK_PAGES {
         let frame = pmm::alloc_frame_zeroed().expect("no frame for user stack");
@@ -81,6 +87,13 @@ fn remap_pages() -> PhysAddr {
     }
 
     args_frame
+}
+
+pub fn launch_shell() -> ! {
+    let fs = fs::FS.lock();
+    let ino = fs.lookup("/bin/shell").expect("shell not found");
+
+    launch(fs, ino, b"");
 }
 
 pub fn sbrk(increment: u64) -> i64 {
