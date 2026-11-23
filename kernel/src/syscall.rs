@@ -1,6 +1,6 @@
 use alloc::format;
 
-use crate::{fs, lib::fds, process};
+use crate::{fs, lib::fds, program};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
@@ -8,7 +8,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::READ => fds::read(args[0] as usize, args[1] as *mut u8, args[2] as usize)
             .unwrap_or(skerry_abi::ERR_BAD_FD as usize) as i64,
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
-        skerry_abi::SBRK => process::sbrk(args[0]),
+        skerry_abi::SBRK => program::sbrk(args[0]),
         skerry_abi::OPEN => sys_open(args[0], args[1]),
         skerry_abi::STAT => sys_stat(args[0], args[1]),
 
@@ -21,7 +21,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(_code: u64) -> ! {
-    process::launch_shell();
+    program::launch_shell();
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -68,7 +68,7 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
         }
     };
 
-    process::launch(fs, ino, args);
+    program::launch(fs, ino, args);
 }
 
 fn sys_open(path_ptr: u64, path_len: u64) -> i64 {

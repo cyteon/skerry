@@ -19,11 +19,12 @@ pub mod drivers;
 pub mod fs;
 pub mod lib;
 pub mod memory;
-pub mod syscall;
 
 pub mod console;
 pub mod elf;
-pub mod process;
+pub mod program;
+pub mod syscall;
+pub mod tasks;
 pub mod time;
 pub mod tty;
 
@@ -62,7 +63,7 @@ pub extern "C" fn _start() -> ! {
     gdt::set_kernel_stack(kernel_stack);
 
     crate::info!("boot finished in {} ms, starting shell", time::now_ms());
-    process::launch_shell();
+    program::launch_shell();
 }
 
 #[panic_handler]

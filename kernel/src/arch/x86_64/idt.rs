@@ -7,7 +7,7 @@ use x86_64::{
     structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode},
 };
 
-use crate::{arch::interrupts, process};
+use crate::{arch::interrupts, program};
 
 static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     let mut idt = InterruptDescriptorTable::new();
@@ -218,5 +218,5 @@ fn user_fault(name: &str, frame: &InterruptStackFrame, detail: Arguments) {
         detail
     );
 
-    process::launch_shell();
+    program::launch_shell();
 }
