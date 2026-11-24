@@ -6,6 +6,7 @@ use core::{
 use spin::mutex::Mutex;
 
 use crate::{
+    arch::instructions::without_interrupts,
     drivers::{framebuffer::info, serial::_serial_print},
     lib::font::{self, FONT, Font},
 };
@@ -180,13 +181,15 @@ impl fmt::Write for Console {
 }
 
 pub fn _print(args: fmt::Arguments) {
-    use fmt::Write;
+    without_interrupts(|| {
+        use fmt::Write;
 
-    _serial_print(args);
+        _serial_print(args);
 
-    if let Some(console) = &mut *CONSOLE.lock() {
-        let _ = console.write_fmt(args);
-    }
+        if let Some(console) = &mut *CONSOLE.lock() {
+            let _ = console.write_fmt(args);
+        }
+    });
 }
 
 #[macro_export]

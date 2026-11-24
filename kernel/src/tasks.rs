@@ -24,34 +24,57 @@ pub static TASKS: Mutex<Vec<Task>> = Mutex::new(Vec::new());
 pub static CURRENT: AtomicUsize = AtomicUsize::new(0);
 
 pub fn init() {
-    let mut tasks = TASKS.lock();
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
 
-    tasks.push(Task {
-        id: 0,
-        name: String::from("boot"),
-        state: TaskState::Ready,
-        rsp: 0,
+        tasks.push(Task {
+            id: 0,
+            name: String::from("boot"),
+            state: TaskState::Ready,
+            rsp: 0,
+        });
     });
+
+    spawn("idle".into(), || {
+        loop {
+            crate::info!("idle");
+            crate::arch::instructions::enable_and_hlt();
+        }
+    });
+
+    crate::info!("idle task started");
 }
 
 pub fn spawn(name: String, entry: fn()) {
     let stack = vmm::alloc_kernel_stack(16);
     let rsp = prepare_stack(stack, entry);
 
-    let mut tasks = TASKS.lock();
-    let id = tasks.len() as u64;
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let id = tasks.len() as u64;
 
-    tasks.push(Task {
-        id,
-        name,
-        state: TaskState::Ready,
-        rsp,
+        tasks.push(Task {
+            id,
+            name,
+            state: TaskState::Ready,
+            rsp,
+        });
     });
 }
 
 fn prepare_stack(top: VirtAddr, entry: fn()) -> u64 {
     let top = top.as_u64();
-    let frame: [u64; 8] = [0, 0, 0, 0, 0, 0, entry as u64, task_exit as u64];
+    let frame: [u64; 9] = [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        task_entry as u64,
+        entry as u64,
+        task_exit as u64,
+    ];
 
     let rsp = top - (frame.len() * 8) as u64;
     unsafe {
@@ -59,6 +82,11 @@ fn prepare_stack(top: VirtAddr, entry: fn()) -> u64 {
     }
 
     rsp
+}
+
+#[unsafe(naked)]
+unsafe extern "C" fn task_entry() {
+    core::arch::naked_asm!("sti", "ret");
 }
 
 pub fn task_exit() -> ! {
@@ -76,12 +104,21 @@ pub fn task_exit() -> ! {
 
 pub fn schedule() {
     let mut tasks = TASKS.lock();
+
+    if tasks.len() < 2 {
+        return;
+    }
+
     let current = CURRENT.load(Ordering::Relaxed);
 
     let mut next = None;
 
     for i in 1..=tasks.len() {
         let i = (current + i) % tasks.len();
+
+        if i == 1 {
+            continue;
+        }
 
         if let TaskState::Ready = tasks[i].state {
             next = Some(i);
@@ -97,18 +134,18 @@ pub fn schedule() {
         }
     }
 
-    if let Some(next) = next {
-        if next != current {
-            CURRENT.store(next, Ordering::Relaxed);
+    let next = next.unwrap_or(1);
 
-            let old_rsp = &mut tasks[current].rsp as *mut u64;
-            let new_rsp = tasks[next].rsp;
+    if next != current {
+        CURRENT.store(next, Ordering::Relaxed);
 
-            drop(tasks);
+        let old_rsp = &mut tasks[current].rsp as *mut u64;
+        let new_rsp = tasks[next].rsp;
 
-            unsafe {
-                switch(old_rsp, new_rsp);
-            }
+        drop(tasks);
+
+        unsafe {
+            switch(old_rsp, new_rsp);
         }
     }
 }

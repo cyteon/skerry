@@ -2,7 +2,7 @@ use x86_64::{instructions::interrupts, structures::idt::InterruptStackFrame};
 
 use crate::{
     arch::{apic, io},
-    time,
+    tasks, time,
 };
 
 pub fn enable() {
@@ -15,6 +15,7 @@ pub extern "x86-interrupt" fn spurious_handler(_frame: InterruptStackFrame) {}
 pub extern "x86-interrupt" fn timer_handler(_frame: InterruptStackFrame) {
     time::tick();
     apic::local::eoi();
+    tasks::schedule();
 }
 
 pub extern "x86-interrupt" fn keyboard_handler(_frame: InterruptStackFrame) {
