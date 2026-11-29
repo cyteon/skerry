@@ -1,6 +1,6 @@
 use alloc::format;
 
-use crate::{fs, lib::fds, program};
+use crate::{fs, lib::fds, tasks};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
@@ -8,7 +8,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::READ => fds::read(args[0] as usize, args[1] as *mut u8, args[2] as usize)
             .unwrap_or(skerry_abi::ERR_BAD_FD as usize) as i64,
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
-        skerry_abi::SBRK => program::sbrk(args[0]),
+        skerry_abi::SBRK => tasks::sbrk(args[0]),
         skerry_abi::OPEN => sys_open(args[0], args[1]),
         skerry_abi::STAT => sys_stat(args[0], args[1]),
 
@@ -21,7 +21,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
 }
 
 fn sys_exit(_code: u64) -> ! {
-    program::launch_shell();
+    tasks::spawn_user("/bin/shell", b"").expect("no shell");
+    tasks::exit_current();
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -56,19 +57,18 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
     args_buf[..arg_bytes.len()].copy_from_slice(arg_bytes);
     let args = &args_buf[..arg_bytes.len()];
 
-    let fs = fs::FS.lock();
-    let ino = match fs.lookup(name) {
-        Ok(ino) => ino,
-        Err(_) => {
-            let Ok(ino) = fs.lookup(&format!("/bin/{}", name)) else {
-                return skerry_abi::ERR_NOT_FOUND;
-            };
+    let temp;
+    let mut name = name;
 
-            ino
-        }
+    if !name.starts_with("/") {
+        temp = format!("/bin/{}", name);
+        name = temp.as_str();
     };
 
-    program::launch(fs, ino, args);
+    if let Err(err) = tasks::spawn_user(name, args) {
+        return err;
+    }
+    tasks::exit_current();
 }
 
 fn sys_open(path_ptr: u64, path_len: u64) -> i64 {

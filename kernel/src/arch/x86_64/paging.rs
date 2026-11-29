@@ -19,8 +19,6 @@ const ADDR_MASK: u64 = 0x000F_FFFF_FFFF_F000;
 pub fn activate(root: PhysAddr) {
     let frame = PhysFrame::containing_address(root);
     unsafe { Cr3::write(frame, Cr3Flags::empty()) };
-
-    crate::info!("activated page table at {:#x}", root);
 }
 
 fn index(virt: VirtAddr, level: u8) -> usize {

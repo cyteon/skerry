@@ -22,7 +22,6 @@ pub mod memory;
 
 pub mod console;
 pub mod elf;
-pub mod program;
 pub mod syscall;
 pub mod tasks;
 pub mod time;
@@ -62,10 +61,12 @@ pub extern "C" fn _start() -> ! {
     let kernel_stack = vmm::alloc_kernel_stack(16);
     gdt::set_kernel_stack(kernel_stack);
 
-    tasks::init();
+    tasks::init(kernel_stack);
 
     crate::info!("boot finished in {} ms, starting shell", time::now_ms());
-    program::launch_shell();
+    tasks::spawn_user("/bin/shell", b"");
+
+    loop {}
 }
 
 #[panic_handler]

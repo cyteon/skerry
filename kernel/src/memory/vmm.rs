@@ -1,7 +1,7 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 
 use limine::{memmap, request::ExecutableAddressRequest};
-use x86_64::{PhysAddr, VirtAddr};
+use x86_64::{PhysAddr, VirtAddr, registers::control::Cr3};
 
 use crate::{
     arch::paging,
@@ -150,6 +150,10 @@ pub fn kernel_root() -> PhysAddr {
     PhysAddr::new(ROOT_TABLE.load(Ordering::Relaxed))
 }
 
+pub fn current_root() -> PhysAddr {
+    Cr3::read().0.start_address()
+}
+
 pub fn alloc_kernel_stack(pages: u64) -> VirtAddr {
     // one guard page
     let guard = NEXT_STACK.fetch_add((pages + 1) * PAGE_SIZE, Ordering::Relaxed);
@@ -169,4 +173,17 @@ pub fn alloc_kernel_stack(pages: u64) -> VirtAddr {
     }
 
     VirtAddr::new(top)
+}
+
+pub fn new_addr_space() -> PhysAddr {
+    let root = pmm::alloc_frame_zeroed().expect("no frame for new address space");
+
+    unsafe {
+        let src = phys_to_virt(kernel_root()).as_ptr::<u64>();
+        let dst = phys_to_virt(root).as_mut_ptr::<u64>();
+
+        core::ptr::copy_nonoverlapping(src.add(256), dst.add(256), 256);
+    }
+
+    root
 }

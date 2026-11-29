@@ -1,10 +1,20 @@
-use core::sync::atomic::{AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 use alloc::{string::String, vec::Vec};
 use spin::Mutex;
-use x86_64::VirtAddr;
+use x86_64::{PhysAddr, VirtAddr};
 
-use crate::{arch::instructions::without_interrupts, memory::vmm};
+use crate::{
+    arch::{gdt, instructions::without_interrupts, paging, usermode},
+    elf::{self, USER_STACK_PAGES, USER_STACK_TOP},
+    fs,
+    lib::fds,
+    memory::{
+        phys_to_virt,
+        pmm::{self, PAGE_SIZE},
+        vmm,
+    },
+};
 
 pub enum TaskState {
     Ready,
@@ -18,12 +28,23 @@ pub struct Task {
     pub name: String,
     pub state: TaskState,
     rsp: u64,
+    cr3: PhysAddr,
+    kernel_stack_top: Option<VirtAddr>,
+    start: Option<UserStart>,
+}
+
+#[derive(Clone, Copy)]
+struct UserStart {
+    entry: u64,
+    rsp: u64,
+    args_ptr: u64,
+    args_len: u64,
 }
 
 pub static TASKS: Mutex<Vec<Task>> = Mutex::new(Vec::new());
 pub static CURRENT: AtomicUsize = AtomicUsize::new(0);
 
-pub fn init() {
+pub fn init(boot_kernel_stack: VirtAddr) {
     without_interrupts(|| {
         let mut tasks = TASKS.lock();
 
@@ -32,6 +53,9 @@ pub fn init() {
             name: String::from("boot"),
             state: TaskState::Ready,
             rsp: 0,
+            cr3: vmm::kernel_root(),
+            kernel_stack_top: Some(boot_kernel_stack),
+            start: None,
         });
     });
 
@@ -49,6 +73,8 @@ pub fn spawn(name: String, entry: fn()) {
     let stack = vmm::alloc_kernel_stack(16);
     let rsp = prepare_stack(stack, entry);
 
+    let root = vmm::new_addr_space();
+
     without_interrupts(|| {
         let mut tasks = TASKS.lock();
         let id = tasks.len() as u64;
@@ -58,6 +84,9 @@ pub fn spawn(name: String, entry: fn()) {
             name,
             state: TaskState::Ready,
             rsp,
+            cr3: root,
+            kernel_stack_top: Some(stack),
+            start: None,
         });
     });
 }
@@ -142,6 +171,14 @@ pub fn schedule() {
         let old_rsp = &mut tasks[current].rsp as *mut u64;
         let new_rsp = tasks[next].rsp;
 
+        if let Some(top) = tasks[next].kernel_stack_top {
+            gdt::set_kernel_stack(top);
+        }
+
+        if tasks[current].cr3 != tasks[next].cr3 {
+            paging::activate(tasks[next].cr3);
+        }
+
         drop(tasks);
 
         unsafe {
@@ -166,4 +203,140 @@ pub fn yield_now() {
     without_interrupts(|| {
         schedule();
     })
+}
+
+pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
+    let fs = fs::FS.lock();
+    let ino = fs.lookup(path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
+    let elf = fs.data(ino).map_err(|_| skerry_abi::ERR_INVALID)?;
+
+    let root = vmm::new_addr_space();
+    let (entry, end) = elf::load(elf, root).map_err(|_| skerry_abi::ERR_INVALID)?;
+    drop(fs);
+
+    let (user_rsp, args_ptr) = map_stack(root, args);
+
+    set_heap(end);
+    fds::reset();
+
+    let kernel_stack = vmm::alloc_kernel_stack(16);
+    let rsp = prepare_stack(kernel_stack, user_task_entry);
+
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let id = tasks.len() as u64;
+
+        tasks.push(Task {
+            id,
+            name: path.into(),
+            state: TaskState::Ready,
+            rsp,
+            cr3: root,
+            kernel_stack_top: Some(kernel_stack),
+            start: Some(UserStart {
+                entry: entry.as_u64(),
+                rsp: user_rsp,
+                args_ptr,
+                args_len: args.len() as u64,
+            }),
+        });
+    });
+
+    Ok(())
+}
+
+fn user_task_entry() {
+    let start = without_interrupts(|| {
+        let tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+
+        tasks[current].start.unwrap()
+    });
+
+    usermode::enter(start.entry, start.rsp, start.args_ptr, start.args_len);
+}
+
+pub fn exit_current() -> ! {
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+
+        tasks[current].state = TaskState::Dead;
+    });
+
+    yield_now();
+    unreachable!();
+}
+
+static HEAP_START: AtomicU64 = AtomicU64::new(0);
+static HEAP_END: AtomicU64 = AtomicU64::new(0);
+const HEAP_MAX: u64 = 32 * 1024 * 1024;
+
+fn set_heap(start: u64) {
+    let start = (start + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
+    HEAP_START.store(start, Ordering::Relaxed);
+    HEAP_END.store(start, Ordering::Relaxed);
+}
+
+pub fn sbrk(increment: u64) -> i64 {
+    let start = HEAP_START.load(Ordering::Relaxed);
+    let old_end = HEAP_END.load(Ordering::Relaxed);
+
+    let increment = (increment + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
+    let new_end = old_end + increment;
+
+    if new_end > start + HEAP_MAX {
+        return skerry_abi::ERR_NO_MEM;
+    }
+
+    let root = vmm::current_root();
+    let mut page = old_end;
+
+    while page < new_end {
+        let frame = pmm::alloc_frame_zeroed().expect("no frame for heap");
+
+        paging::map_page(
+            root,
+            VirtAddr::new(page),
+            frame,
+            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
+        )
+        .expect("failed to map heap page");
+
+        page += PAGE_SIZE;
+    }
+
+    HEAP_END.store(new_end, Ordering::Relaxed);
+    old_end as i64
+}
+
+fn map_stack(root: PhysAddr, args: &[u8]) -> (u64, u64) {
+    let mut args_frame = PhysAddr::new(0);
+    for i in 1..=USER_STACK_PAGES {
+        let frame = pmm::alloc_frame_zeroed().expect("no frame for user stack");
+
+        paging::map_page(
+            root,
+            VirtAddr::new(USER_STACK_TOP - i * PAGE_SIZE),
+            frame,
+            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
+        )
+        .expect("failed to map user stack page");
+
+        if i == 1 {
+            args_frame = frame;
+        }
+    }
+
+    let args_ptr = USER_STACK_TOP - args.len() as u64;
+
+    unsafe {
+        let dst = phys_to_virt(args_frame)
+            .as_mut_ptr::<u8>()
+            .add(PAGE_SIZE as usize - args.len());
+
+        core::ptr::copy_nonoverlapping(args.as_ptr(), dst, args.len());
+    }
+
+    (args_ptr & !0xF, args_ptr)
 }
