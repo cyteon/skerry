@@ -64,9 +64,11 @@ pub extern "C" fn _start() -> ! {
     tasks::init(kernel_stack);
 
     crate::info!("boot finished in {} ms, starting shell", time::now_ms());
-    tasks::spawn_user("/bin/shell", b"");
+    tasks::spawn_user("/bin/shell", b"").expect("no shell");
 
-    loop {}
+    loop {
+        tasks::sleep(1000);
+    }
 }
 
 #[panic_handler]

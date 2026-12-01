@@ -7,7 +7,7 @@ use x86_64::{
     structures::idt::{InterruptDescriptorTable, InterruptStackFrame, PageFaultErrorCode},
 };
 
-use crate::{arch::interrupts, program, tasks};
+use crate::{arch::interrupts, tasks};
 
 static IDT: LazyLock<InterruptDescriptorTable> = LazyLock::new(|| {
     let mut idt = InterruptDescriptorTable::new();
@@ -218,6 +218,6 @@ fn user_fault(name: &str, frame: &InterruptStackFrame, detail: Arguments) {
         detail
     );
 
-    tasks::spawn_user("/bin/shell", b"");
+    tasks::spawn_user("/bin/shell", b"").expect("no shell");
     tasks::exit_current();
 }

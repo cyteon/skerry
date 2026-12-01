@@ -1,4 +1,4 @@
-use core::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use core::sync::atomic::{AtomicUsize, Ordering};
 
 use alloc::{string::String, vec::Vec};
 use spin::Mutex;
@@ -10,10 +10,12 @@ use crate::{
     fs,
     lib::fds,
     memory::{
+        heap::HEAP_START,
         phys_to_virt,
         pmm::{self, PAGE_SIZE},
         vmm,
     },
+    time,
 };
 
 pub enum TaskState {
@@ -31,6 +33,9 @@ pub struct Task {
     cr3: PhysAddr,
     kernel_stack_top: Option<VirtAddr>,
     start: Option<UserStart>,
+    heap_start: u64,
+    heap_end: u64,
+    pub fds: [Option<fds::Fd>; 16],
 }
 
 #[derive(Clone, Copy)]
@@ -56,6 +61,9 @@ pub fn init(boot_kernel_stack: VirtAddr) {
             cr3: vmm::kernel_root(),
             kernel_stack_top: Some(boot_kernel_stack),
             start: None,
+            heap_start: HEAP_START,
+            heap_end: HEAP_START + HEAP_MAX,
+            fds: [None; 16],
         });
     });
 
@@ -87,6 +95,9 @@ pub fn spawn(name: String, entry: fn()) {
             cr3: root,
             kernel_stack_top: Some(stack),
             start: None,
+            heap_start: 0,
+            heap_end: 0,
+            fds: [None; 16],
         });
     });
 }
@@ -216,11 +227,12 @@ pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
 
     let (user_rsp, args_ptr) = map_stack(root, args);
 
-    set_heap(end);
-    fds::reset();
+    let fds = fds::new();
 
     let kernel_stack = vmm::alloc_kernel_stack(16);
     let rsp = prepare_stack(kernel_stack, user_task_entry);
+
+    let heap_start = (end + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
 
     without_interrupts(|| {
         let mut tasks = TASKS.lock();
@@ -233,6 +245,9 @@ pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
             rsp,
             cr3: root,
             kernel_stack_top: Some(kernel_stack),
+            heap_start: heap_start,
+            heap_end: heap_start,
+            fds,
             start: Some(UserStart {
                 entry: entry.as_u64(),
                 rsp: user_rsp,
@@ -268,46 +283,43 @@ pub fn exit_current() -> ! {
     unreachable!();
 }
 
-static HEAP_START: AtomicU64 = AtomicU64::new(0);
-static HEAP_END: AtomicU64 = AtomicU64::new(0);
 const HEAP_MAX: u64 = 32 * 1024 * 1024;
 
-fn set_heap(start: u64) {
-    let start = (start + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
-    HEAP_START.store(start, Ordering::Relaxed);
-    HEAP_END.store(start, Ordering::Relaxed);
-}
-
 pub fn sbrk(increment: u64) -> i64 {
-    let start = HEAP_START.load(Ordering::Relaxed);
-    let old_end = HEAP_END.load(Ordering::Relaxed);
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+        let task = &mut tasks[current];
 
-    let increment = (increment + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
-    let new_end = old_end + increment;
+        let increment = (increment + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
+        let new_end = task.heap_end + increment;
 
-    if new_end > start + HEAP_MAX {
-        return skerry_abi::ERR_NO_MEM;
-    }
+        if task.heap_end > task.heap_start + HEAP_MAX {
+            return skerry_abi::ERR_NO_MEM;
+        }
 
-    let root = vmm::current_root();
-    let mut page = old_end;
+        let root = vmm::current_root();
+        let mut page = task.heap_end;
 
-    while page < new_end {
-        let frame = pmm::alloc_frame_zeroed().expect("no frame for heap");
+        while page < new_end {
+            let frame = pmm::alloc_frame_zeroed().expect("no frame for heap");
 
-        paging::map_page(
-            root,
-            VirtAddr::new(page),
-            frame,
-            paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
-        )
-        .expect("failed to map heap page");
+            paging::map_page(
+                root,
+                VirtAddr::new(page),
+                frame,
+                paging::WRITABLE | paging::NO_EXECUTE | paging::USER_ACCESSIBLE,
+            )
+            .expect("failed to map heap page");
 
-        page += PAGE_SIZE;
-    }
+            page += PAGE_SIZE;
+        }
 
-    HEAP_END.store(new_end, Ordering::Relaxed);
-    old_end as i64
+        let old_end = task.heap_end as i64;
+        task.heap_end = new_end;
+
+        old_end
+    })
 }
 
 fn map_stack(root: PhysAddr, args: &[u8]) -> (u64, u64) {
@@ -339,4 +351,27 @@ fn map_stack(root: PhysAddr, args: &[u8]) -> (u64, u64) {
     }
 
     (args_ptr & !0xF, args_ptr)
+}
+
+pub fn sleep(ms: u64) {
+    let until = time::now_ms() + ms;
+
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+
+        tasks[current].state = TaskState::Sleeping { until };
+    });
+}
+
+pub fn with_current<F, R>(f: F) -> R
+where
+    F: FnOnce(&mut Task) -> R,
+{
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+
+        f(&mut tasks[current])
+    })
 }
