@@ -218,6 +218,6 @@ fn user_fault(name: &str, frame: &InterruptStackFrame, detail: Arguments) {
         detail
     );
 
-    tasks::spawn_user("/bin/shell", b"").expect("no shell");
-    tasks::exit_current();
+    tasks::spawn_user("/bin/shell", b"", Some(0)).expect("no shell");
+    tasks::exit_current(101);
 }

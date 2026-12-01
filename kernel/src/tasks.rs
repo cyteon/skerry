@@ -18,24 +18,28 @@ use crate::{
     time,
 };
 
+#[derive(Clone)]
 pub enum TaskState {
     Ready,
     Blocked,
     Sleeping { until: u64 },
     Dead,
+    Zombie { exit_code: u64 },
 }
 
+#[derive(Clone)]
 pub struct Task {
     pub id: u64,
     pub name: String,
     pub state: TaskState,
+    pub fds: [Option<fds::Fd>; 16],
     rsp: u64,
     cr3: PhysAddr,
     kernel_stack_top: Option<VirtAddr>,
     start: Option<UserStart>,
     heap_start: u64,
     heap_end: u64,
-    pub fds: [Option<fds::Fd>; 16],
+    parent: Option<u64>,
 }
 
 #[derive(Clone, Copy)]
@@ -57,17 +61,18 @@ pub fn init(boot_kernel_stack: VirtAddr) {
             id: 0,
             name: String::from("boot"),
             state: TaskState::Ready,
+            fds: [None; 16],
             rsp: 0,
             cr3: vmm::kernel_root(),
             kernel_stack_top: Some(boot_kernel_stack),
             start: None,
             heap_start: HEAP_START,
             heap_end: HEAP_START + HEAP_MAX,
-            fds: [None; 16],
+            parent: None,
         });
     });
 
-    spawn("idle".into(), || {
+    spawn("idle".into(), None, || {
         loop {
             crate::info!("idle");
             crate::arch::instructions::enable_and_hlt();
@@ -77,7 +82,7 @@ pub fn init(boot_kernel_stack: VirtAddr) {
     crate::info!("idle task started");
 }
 
-pub fn spawn(name: String, entry: fn()) {
+pub fn spawn(name: String, parent: Option<u64>, entry: fn()) {
     let stack = vmm::alloc_kernel_stack(16);
     let rsp = prepare_stack(stack, entry);
 
@@ -91,13 +96,14 @@ pub fn spawn(name: String, entry: fn()) {
             id,
             name,
             state: TaskState::Ready,
+            fds: [None; 16],
             rsp,
             cr3: root,
             kernel_stack_top: Some(stack),
             start: None,
             heap_start: 0,
             heap_end: 0,
-            fds: [None; 16],
+            parent,
         });
     });
 }
@@ -216,7 +222,7 @@ pub fn yield_now() {
     })
 }
 
-pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
+pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<(), i64> {
     let fs = fs::FS.lock();
     let ino = fs.lookup(path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
     let elf = fs.data(ino).map_err(|_| skerry_abi::ERR_INVALID)?;
@@ -242,12 +248,13 @@ pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
             id,
             name: path.into(),
             state: TaskState::Ready,
+            fds,
             rsp,
             cr3: root,
             kernel_stack_top: Some(kernel_stack),
             heap_start: heap_start,
             heap_end: heap_start,
-            fds,
+            parent,
             start: Some(UserStart {
                 entry: entry.as_u64(),
                 rsp: user_rsp,
@@ -261,22 +268,26 @@ pub fn spawn_user(path: &str, args: &[u8]) -> Result<(), i64> {
 }
 
 fn user_task_entry() {
-    let start = without_interrupts(|| {
-        let tasks = TASKS.lock();
-        let current = CURRENT.load(Ordering::Relaxed);
-
-        tasks[current].start.unwrap()
-    });
+    let start = with_current(|task| task.start.unwrap());
 
     usermode::enter(start.entry, start.rsp, start.args_ptr, start.args_len);
 }
 
-pub fn exit_current() -> ! {
+pub fn exit_current(code: u64) -> ! {
     without_interrupts(|| {
         let mut tasks = TASKS.lock();
         let current = CURRENT.load(Ordering::Relaxed);
 
-        tasks[current].state = TaskState::Dead;
+        if let Some(parent) = tasks[current].parent {
+            if let Some(blocked_parent) = tasks
+                .iter_mut()
+                .find(|t| t.id == parent && matches!(t.state, TaskState::Blocked))
+            {
+                blocked_parent.state = TaskState::Ready;
+            }
+
+            tasks[current].state = TaskState::Zombie { exit_code: code };
+        }
     });
 
     yield_now();
@@ -356,11 +367,8 @@ fn map_stack(root: PhysAddr, args: &[u8]) -> (u64, u64) {
 pub fn sleep(ms: u64) {
     let until = time::now_ms() + ms;
 
-    without_interrupts(|| {
-        let mut tasks = TASKS.lock();
-        let current = CURRENT.load(Ordering::Relaxed);
-
-        tasks[current].state = TaskState::Sleeping { until };
+    with_current(|task| {
+        task.state = TaskState::Sleeping { until };
     });
 }
 
@@ -374,4 +382,19 @@ where
 
         f(&mut tasks[current])
     })
+}
+
+pub fn get_current() -> Option<Task> {
+    without_interrupts(|| {
+        let tasks = TASKS.lock();
+        let current = CURRENT.load(Ordering::Relaxed);
+
+        tasks.get(current).cloned()
+    })
+}
+
+pub fn wait_for(id: u64) {
+    with_current(|task| {
+        task.state = TaskState::Blocked;
+    });
 }

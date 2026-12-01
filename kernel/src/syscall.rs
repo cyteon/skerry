@@ -20,9 +20,9 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     }
 }
 
-fn sys_exit(_code: u64) -> ! {
-    tasks::spawn_user("/bin/shell", b"").expect("no shell");
-    tasks::exit_current();
+fn sys_exit(code: u64) -> ! {
+    tasks::spawn_user("/bin/shell", b"", Some(0)).expect("no shell");
+    tasks::exit_current(code);
 }
 
 fn sys_write(fd: u64, ptr: u64, len: u64) -> i64 {
@@ -65,10 +65,12 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
         name = temp.as_str();
     };
 
-    if let Err(err) = tasks::spawn_user(name, args) {
+    let current = tasks::get_current().unwrap();
+
+    if let Err(err) = tasks::spawn_user(name, args, Some(current.id)) {
         return err;
     }
-    tasks::exit_current();
+    tasks::exit_current(0);
 }
 
 fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
