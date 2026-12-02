@@ -49,6 +49,10 @@ pub fn sbrk(increment: isize) -> Option<*mut u8> {
     Some(ret as *mut u8)
 }
 
+pub fn wait(pid: u64) -> i64 {
+    syscall1(skerry_abi::WAIT, pid)
+}
+
 pub fn open(path: &str) -> i64 {
     let path_buf = path.as_bytes();
 

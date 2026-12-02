@@ -28,6 +28,9 @@ fn main() {
             println!("shell: command not found: {}", name);
         } else if pid < 0 {
             println!("shell: unexpected error: {}", pid);
+        } else {
+            let exit_code = syscall::wait(pid as u64);
+            print!("[{}] ", exit_code);
         }
     }
 }
