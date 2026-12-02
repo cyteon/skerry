@@ -3,13 +3,22 @@ use spin::Mutex;
 static LINE: Mutex<([u8; 128], usize)> = Mutex::new(([0; 128], 0));
 
 pub fn input(char: char) -> bool {
-    crate::print!("{}", char);
-
     let (buf, len) = &mut *LINE.lock();
+
+    if char == '\x08' {
+        if *len > 0 {
+            *len -= 1;
+            crate::print!("\x08 \x08");
+        }
+
+        return false;
+    }
 
     if *len < buf.len() {
         buf[*len] = char as u8;
         *len += 1;
+
+        crate::print!("{}", char);
     }
 
     char == '\n'

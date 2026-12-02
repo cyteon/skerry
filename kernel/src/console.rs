@@ -107,9 +107,18 @@ impl Console {
         }
     }
 
+    fn backspace(&mut self) {
+        if self.col > 0 {
+            self.col -= 1;
+            self.draw_char(' ', 0);
+        }
+    }
+
     pub fn write_char(&mut self, char: char) {
         match char {
             '\n' => self.newline(),
+
+            '\x08' => self.backspace(),
 
             _ => {
                 if self.col >= self.cols() {

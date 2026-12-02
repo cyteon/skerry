@@ -74,7 +74,6 @@ pub fn init(boot_kernel_stack: VirtAddr) {
 
     spawn("idle".into(), None, || {
         loop {
-            crate::info!("idle");
             crate::arch::instructions::enable_and_hlt();
         }
     });
