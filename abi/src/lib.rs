@@ -8,6 +8,7 @@ pub const EXEC: u64 = 3;
 pub const SBRK: u64 = 4;
 pub const OPEN: u64 = 5;
 pub const STAT: u64 = 6;
+pub const WAIT: u64 = 7;
 
 // errors
 pub const ERR: i64 = -1;

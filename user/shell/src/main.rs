@@ -22,11 +22,12 @@ fn main() {
             None => (line.as_str(), ""),
         };
 
-        let result = syscall::exec(name, args);
-        if result == ERR_NOT_FOUND {
+        let pid = syscall::exec(name, args);
+
+        if pid == ERR_NOT_FOUND {
             println!("shell: command not found: {}", name);
-        } else if result < 0 {
-            println!("shell: unexpected error: {}", result);
+        } else if pid < 0 {
+            println!("shell: unexpected error: {}", pid);
         }
     }
 }
