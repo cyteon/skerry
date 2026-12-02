@@ -222,7 +222,7 @@ pub fn yield_now() {
     })
 }
 
-pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<(), i64> {
+pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<i64, i64> {
     let fs = fs::FS.lock();
     let ino = fs.lookup(path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
     let elf = fs.data(ino).map_err(|_| skerry_abi::ERR_INVALID)?;
@@ -262,9 +262,9 @@ pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<(), i6
                 args_len: args.len() as u64,
             }),
         });
-    });
 
-    Ok(())
+        Ok(id as i64)
+    })
 }
 
 fn user_task_entry() {
@@ -287,6 +287,8 @@ pub fn exit_current(code: u64) -> ! {
             }
 
             tasks[current].state = TaskState::Zombie { exit_code: code };
+        } else {
+            tasks[current].state = TaskState::Dead;
         }
     });
 
@@ -305,7 +307,7 @@ pub fn sbrk(increment: u64) -> i64 {
         let increment = (increment + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
         let new_end = task.heap_end + increment;
 
-        if task.heap_end > task.heap_start + HEAP_MAX {
+        if new_end > task.heap_start + HEAP_MAX {
             return skerry_abi::ERR_NO_MEM;
         }
 
@@ -370,6 +372,8 @@ pub fn sleep(ms: u64) {
     with_current(|task| {
         task.state = TaskState::Sleeping { until };
     });
+
+    yield_now();
 }
 
 pub fn with_current<F, R>(f: F) -> R
@@ -393,8 +397,42 @@ pub fn get_current() -> Option<Task> {
     })
 }
 
-pub fn wait_for(id: u64) {
-    with_current(|task| {
-        task.state = TaskState::Blocked;
-    });
+pub fn wait(id: u64) -> i64 {
+    loop {
+        let result = without_interrupts(|| {
+            let mut tasks = TASKS.lock();
+            let current = CURRENT.load(Ordering::Relaxed);
+
+            let Some(child) = tasks.get_mut(id as usize) else {
+                return Some(skerry_abi::ERR_NOT_FOUND);
+            };
+
+            if child.parent != Some(current as u64) {
+                return Some(skerry_abi::ERR_INVALID);
+            }
+
+            match child.state {
+                TaskState::Zombie { exit_code } => {
+                    child.state = TaskState::Dead;
+                    return Some(exit_code as i64);
+                }
+
+                TaskState::Dead => {
+                    return Some(skerry_abi::ERR_INVALID);
+                }
+
+                _ => {}
+            }
+
+            tasks[current].state = TaskState::Blocked;
+            drop(tasks);
+            schedule();
+
+            None
+        });
+
+        if let Some(code) = result {
+            return code;
+        }
+    }
 }

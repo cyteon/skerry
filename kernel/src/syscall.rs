@@ -12,16 +12,14 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::OPEN => sys_open(args[0], args[1]),
         skerry_abi::STAT => sys_stat(args[0], args[1]),
 
-        skerry_abi::EXIT => {
-            sys_exit(args[0]);
-        }
+        skerry_abi::EXIT => sys_exit(args[0]),
+        skerry_abi::WAIT => wait(args[0]),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
 }
 
 fn sys_exit(code: u64) -> ! {
-    tasks::spawn_user("/bin/shell", b"", Some(0)).expect("no shell");
     tasks::exit_current(code);
 }
 
@@ -67,10 +65,13 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
 
     let current = tasks::get_current().unwrap();
 
-    if let Err(err) = tasks::spawn_user(name, args, Some(current.id)) {
+    let result = tasks::spawn_user(name, args, Some(current.id));
+
+    if let Err(err) = result {
         return err;
     }
-    tasks::exit_current(0);
+
+    result.unwrap()
 }
 
 fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
@@ -118,6 +119,10 @@ fn sys_stat(path_ptr: u64, path_len: u64) -> i64 {
         fs::Kind::File(_) => skerry_abi::STAT_TYPE_FILE as i64,
         fs::Kind::Dir(_) => skerry_abi::STAT_TYPE_DIR as i64,
     }
+}
+
+fn wait(pid: u64) -> i64 {
+    tasks::wait(pid)
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
