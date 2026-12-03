@@ -51,16 +51,7 @@ pub fn read(fd: usize, ptr: *mut u8, len: usize) -> Option<usize> {
             }
 
             let buf = unsafe { core::slice::from_raw_parts_mut(ptr, len) };
-
-            loop {
-                while let Some(char) = keyboard::next_char() {
-                    if tty::input(char) {
-                        return Some(tty::get_line(buf));
-                    }
-                }
-
-                x86_64::instructions::interrupts::enable_and_hlt();
-            }
+            Some(tty::read(buf))
         }
 
         Fd::Dir { ino, mut offest } => {

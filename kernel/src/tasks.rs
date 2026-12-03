@@ -442,6 +442,10 @@ pub fn block_current() {
     });
 }
 
+pub fn current() -> u64 {
+    with_current(|task| task.id)
+}
+
 pub fn wake(id: usize) {
     without_interrupts(|| {
         let mut tasks = TASKS.lock();

@@ -1,6 +1,6 @@
 use alloc::format;
 
-use crate::{fs, lib::fds, tasks};
+use crate::{fs, lib::fds, tasks, tty};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
@@ -11,9 +11,9 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::SBRK => tasks::sbrk(args[0]),
         skerry_abi::OPEN => sys_open(args[0], args[1]),
         skerry_abi::STAT => sys_stat(args[0], args[1]),
-
         skerry_abi::EXIT => sys_exit(args[0]),
         skerry_abi::WAIT => wait(args[0]),
+        skerry_abi::CONSOLE_MODE => sys_console_mode(args[0]),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -123,6 +123,22 @@ fn sys_stat(path_ptr: u64, path_len: u64) -> i64 {
 
 fn wait(pid: u64) -> i64 {
     tasks::wait(pid)
+}
+
+fn sys_console_mode(mode: u64) -> i64 {
+    match mode {
+        skerry_abi::CONSOLE_COOKED => {
+            tty::set_mode(tty::ConsoleMode::Cooked);
+            0
+        }
+
+        skerry_abi::CONSOLE_RAW => {
+            tty::set_mode(tty::ConsoleMode::Raw);
+            0
+        }
+
+        _ => skerry_abi::ERR_INVALID,
+    }
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
