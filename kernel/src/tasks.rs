@@ -435,3 +435,19 @@ pub fn wait(id: u64) -> i64 {
         }
     }
 }
+
+pub fn block_current() {
+    with_current(|task| {
+        task.state = TaskState::Blocked;
+    });
+}
+
+pub fn wake(id: usize) {
+    without_interrupts(|| {
+        let mut tasks = TASKS.lock();
+
+        if matches!(tasks[id].state, TaskState::Blocked) {
+            tasks[id].state = TaskState::Ready;
+        }
+    });
+}
