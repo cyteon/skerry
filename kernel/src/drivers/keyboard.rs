@@ -1,4 +1,4 @@
-use pc_keyboard::{DecodedKey, HandleControl, PS2Keyboard, ScancodeSet1, layouts};
+use pc_keyboard::{DecodedKey, HandleControl, KeyEvent, PS2Keyboard, ScancodeSet1, layouts};
 use spin::Mutex;
 
 use crate::arch::instructions::without_interrupts;
@@ -87,4 +87,16 @@ pub fn next_char() -> Option<char> {
     match next_key()? {
         Key::Char(c) => Some(c),
     }
+}
+
+pub fn next_key_raw() -> Option<DecodedKey> {
+    while let Some(scancode) = pop_scancode() {
+        let mut keyboard = KEYBOARD.lock();
+
+        if let Ok(Some(event)) = keyboard.add_byte(scancode) {
+            return keyboard.process_keyevent(event);
+        }
+    }
+
+    None
 }

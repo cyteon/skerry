@@ -9,6 +9,7 @@ pub const SBRK: u64 = 4;
 pub const OPEN: u64 = 5;
 pub const STAT: u64 = 6;
 pub const WAIT: u64 = 7;
+pub const CONSOLE_MODE: u64 = 8;
 
 // errors
 pub const ERR: i64 = -1;
@@ -28,3 +29,6 @@ pub const STDERR: u64 = 2;
 // other
 pub const STAT_TYPE_FILE: u64 = 0;
 pub const STAT_TYPE_DIR: u64 = 1;
+
+pub const CONSOLE_COOKED: u64 = 0;
+pub const CONSOLE_RAW: u64 = 1;

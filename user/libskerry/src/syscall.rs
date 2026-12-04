@@ -63,6 +63,10 @@ pub fn open(path: &str) -> i64 {
     )
 }
 
+pub fn console_mode(mode: u64) -> i64 {
+    syscall1(skerry_abi::CONSOLE_MODE, mode)
+}
+
 fn syscall1(num: u64, arg1: u64) -> i64 {
     let ret: i64;
 

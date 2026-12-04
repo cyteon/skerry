@@ -2,7 +2,7 @@ use core::fmt;
 
 use alloc::string::String;
 
-use crate::syscall::exit;
+use crate::syscall;
 
 pub struct Stdout;
 
@@ -12,7 +12,7 @@ pub const STDERR: u64 = skerry_abi::STDERR;
 
 impl fmt::Write for Stdout {
     fn write_str(&mut self, str: &str) -> fmt::Result {
-        crate::syscall::write(STDOUT, str.as_bytes());
+        syscall::write(STDOUT, str.as_bytes());
 
         Ok(())
     }
@@ -35,11 +35,11 @@ macro_rules! println {
 }
 
 pub fn read(fd: u64, buf: &mut [u8]) -> i64 {
-    crate::syscall::read(fd, buf)
+    syscall::read(fd, buf)
 }
 
 pub fn stat(path: &str) -> i64 {
-    crate::syscall::stat(path)
+    syscall::stat(path)
 }
 
 pub fn read_line() -> String {
@@ -47,10 +47,14 @@ pub fn read_line() -> String {
     let len = read(STDIN, &mut buf);
 
     if len < 0 {
-        exit(1);
+        syscall::exit(1);
     }
 
     let line = core::str::from_utf8(&buf[..len as usize]).unwrap().trim();
 
     String::from(line)
+}
+
+pub fn console_mode(mode: u64) {
+    syscall::console_mode(mode);
 }

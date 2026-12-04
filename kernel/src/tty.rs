@@ -1,5 +1,6 @@
 use core::sync::atomic::{AtomicUsize, Ordering};
 
+use pc_keyboard::{DecodedKey, KeyCode};
 use spin::Mutex;
 
 use crate::{arch::instructions::without_interrupts, drivers::keyboard, tasks};
@@ -76,7 +77,34 @@ pub fn read_cooked(dest: &mut [u8]) -> usize {
 }
 
 pub fn read_raw(dest: &mut [u8]) -> usize {
-    todo!()
+    loop {
+        while let Some(key) = keyboard::next_key_raw() {
+            let seq: &[u8] = match key {
+                DecodedKey::Unicode(c) => {
+                    dest[0] = c as u8;
+                    return 1;
+                }
+
+                DecodedKey::RawKey(KeyCode::ArrowUp) => b"\x1b[A",
+                DecodedKey::RawKey(KeyCode::ArrowDown) => b"\x1b[B",
+                DecodedKey::RawKey(KeyCode::ArrowLeft) => b"\x1b[D",
+                DecodedKey::RawKey(KeyCode::ArrowRight) => b"\x1b[C",
+
+                _ => continue,
+            };
+
+            let n = seq.len();
+            dest[..n].copy_from_slice(seq);
+
+            return n;
+        }
+
+        without_interrupts(|| {
+            WAITING_PROC.store(tasks::current() as usize, Ordering::Relaxed);
+            tasks::block_current();
+            tasks::schedule();
+        });
+    }
 }
 
 pub fn wake_reader() {
