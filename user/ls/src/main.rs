@@ -9,7 +9,15 @@ fn main() {
     let path = libskerry::args();
     let filetype = io::stat(&path);
 
-    if filetype != skerry_abi::STAT_TYPE_DIR as i64 {
+    if filetype < 0 {
+        match filetype {
+            ERR_INVALID => println!("ls: invalid path: {}", path),
+            ERR_NOT_FOUND => println!("ls: path not found: {}", path),
+            _ => println!("ls: unexpected error: {}", filetype),
+        }
+
+        exit(1);
+    } else if filetype != skerry_abi::STAT_TYPE_DIR as i64 {
         println!("ls: not a directory: {}", path);
         exit(1);
     }

@@ -67,6 +67,24 @@ pub fn console_mode(mode: u64) -> i64 {
     syscall1(skerry_abi::CONSOLE_MODE, mode)
 }
 
+pub fn chdir(path: &str) -> i64 {
+    let path_buf = path.as_bytes();
+
+    syscall2(
+        skerry_abi::CHDIR,
+        path_buf.as_ptr() as u64,
+        path_buf.len() as u64,
+    )
+}
+
+pub fn getcwd(buf: &mut [u8]) -> i64 {
+    syscall2(
+        skerry_abi::GETCWD,
+        buf.as_mut_ptr() as u64,
+        buf.len() as u64,
+    )
+}
+
 fn syscall1(num: u64, arg1: u64) -> i64 {
     let ret: i64;
 

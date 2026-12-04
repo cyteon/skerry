@@ -58,3 +58,19 @@ pub fn read_line() -> String {
 pub fn console_mode(mode: u64) {
     syscall::console_mode(mode);
 }
+
+pub fn chdir(path: &str) -> i64 {
+    syscall::chdir(path)
+}
+
+pub fn getcwd() -> String {
+    let mut buf = [0u8; 256];
+    let len = syscall::getcwd(&mut buf);
+
+    if len < 0 {
+        syscall::exit(1);
+    }
+
+    let cwd = core::str::from_utf8(&buf[..len as usize]).unwrap();
+    String::from(cwd)
+}

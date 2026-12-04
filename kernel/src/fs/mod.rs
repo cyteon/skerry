@@ -144,3 +144,26 @@ pub fn init() {
 
     crate::info!("ramfs initialized");
 }
+
+pub fn resolve(cwd: &str, path: &str) -> String {
+    let mut parts: Vec<&str> = Vec::new();
+    let base = if path.starts_with('/') { "" } else { cwd };
+
+    for part in base.split("/").chain(path.split("/")) {
+        match part {
+            "" | "." => {}
+
+            ".." => {
+                parts.pop();
+            }
+
+            _ => {
+                parts.push(part);
+            }
+        }
+    }
+
+    let mut out = String::from("/");
+    out.push_str(&parts.join("/"));
+    out
+}

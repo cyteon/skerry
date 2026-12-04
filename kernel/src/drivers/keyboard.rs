@@ -1,4 +1,4 @@
-use pc_keyboard::{DecodedKey, HandleControl, KeyEvent, PS2Keyboard, ScancodeSet1, layouts};
+use pc_keyboard::{DecodedKey, HandleControl, PS2Keyboard, ScancodeSet1, layouts};
 use spin::Mutex;
 
 use crate::arch::instructions::without_interrupts;

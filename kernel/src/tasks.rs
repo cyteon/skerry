@@ -33,6 +33,7 @@ pub struct Task {
     pub name: String,
     pub state: TaskState,
     pub fds: [Option<fds::Fd>; 16],
+    pub cwd: String,
     rsp: u64,
     cr3: PhysAddr,
     kernel_stack_top: Option<VirtAddr>,
@@ -62,6 +63,7 @@ pub fn init(boot_kernel_stack: VirtAddr) {
             name: String::from("boot"),
             state: TaskState::Ready,
             fds: [None; 16],
+            cwd: String::from("/"),
             rsp: 0,
             cr3: vmm::kernel_root(),
             kernel_stack_top: Some(boot_kernel_stack),
@@ -96,6 +98,7 @@ pub fn spawn(name: String, parent: Option<u64>, entry: fn()) {
             name,
             state: TaskState::Ready,
             fds: [None; 16],
+            cwd: String::from("/"),
             rsp,
             cr3: root,
             kernel_stack_top: Some(stack),
@@ -239,6 +242,8 @@ pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<i64, i
 
     let heap_start = (end + PAGE_SIZE - 1) & !(PAGE_SIZE - 1);
 
+    let cwd = with_current(|task| task.cwd.clone());
+
     without_interrupts(|| {
         let mut tasks = TASKS.lock();
         let id = tasks.len() as u64;
@@ -248,6 +253,7 @@ pub fn spawn_user(path: &str, args: &[u8], parent: Option<u64>) -> Result<i64, i
             name: path.into(),
             state: TaskState::Ready,
             fds,
+            cwd,
             rsp,
             cr3: root,
             kernel_stack_top: Some(kernel_stack),

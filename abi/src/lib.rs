@@ -10,6 +10,8 @@ pub const OPEN: u64 = 5;
 pub const STAT: u64 = 6;
 pub const WAIT: u64 = 7;
 pub const CONSOLE_MODE: u64 = 8;
+pub const CHDIR: u64 = 9;
+pub const GETCWD: u64 = 10;
 
 // errors
 pub const ERR: i64 = -1;
@@ -20,6 +22,7 @@ pub const ERR_NO_MEM: i64 = -5;
 pub const ERR_INVALID: i64 = -6;
 pub const ERR_NOT_FOUND: i64 = -7;
 pub const ERR_TOO_MANY_FILES: i64 = -8;
+pub const ERR_NOT_DIR: i64 = -9;
 
 // fds
 pub const STDIN: u64 = 0;

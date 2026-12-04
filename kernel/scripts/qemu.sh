@@ -21,6 +21,8 @@ for program in shell echo ls cat; do
     cp "$(dirname "$KERNEL")/$program" "target/initrd/bin/$program"
 done
 
+cp -r initrd/* target/initrd/
+
 tar --format=ustar -cf "$ISO_ROOT/boot/initrd.tar" -C target/initrd .
 
 cp "$KERNEL" "$ISO_ROOT/boot/kernel"

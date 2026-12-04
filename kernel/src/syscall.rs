@@ -1,6 +1,11 @@
 use alloc::format;
 
-use crate::{fs, lib::fds, tasks, tty};
+use crate::{
+    fs,
+    lib::fds,
+    tasks::{self, with_current},
+    tty,
+};
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
     match number {
@@ -14,6 +19,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::EXIT => sys_exit(args[0]),
         skerry_abi::WAIT => wait(args[0]),
         skerry_abi::CONSOLE_MODE => sys_console_mode(args[0]),
+        skerry_abi::CHDIR => sys_chdir(args[0], args[1]),
+        skerry_abi::GETCWD => sys_getcwd(args[0], args[1]),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -98,8 +105,11 @@ fn sys_stat(path_ptr: u64, path_len: u64) -> i64 {
         return skerry_abi::ERR_INVALID;
     };
 
+    let cwd = with_current(|task| task.cwd.clone());
+    let path = fs::resolve(&cwd, path);
+
     let fs = fs::FS.lock();
-    let ino = match fs.lookup(path) {
+    let ino = match fs.lookup(&path) {
         Ok(ino) => ino,
         Err(_) => {
             let Ok(ino) = fs.lookup(&format!("/bin/{}", path)) else {
@@ -139,6 +149,54 @@ fn sys_console_mode(mode: u64) -> i64 {
 
         _ => skerry_abi::ERR_INVALID,
     }
+}
+
+fn sys_chdir(path_ptr: u64, path_len: u64) -> i64 {
+    let Some(path_bytes) = slice(path_ptr, path_len) else {
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+
+    let Ok(path) = core::str::from_utf8(path_bytes) else {
+        return skerry_abi::ERR_INVALID;
+    };
+
+    with_current(|task| {
+        let new_cwd = fs::resolve(&task.cwd, path);
+
+        let fs = fs::FS.lock();
+        match fs.lookup(&new_cwd) {
+            Ok(ino) => {
+                let node = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND);
+
+                if let Ok(file) = node {
+                    if let fs::Kind::File(_) = file.kind {
+                        return skerry_abi::ERR_NOT_DIR;
+                    }
+                }
+            }
+
+            Err(_) => return skerry_abi::ERR_NOT_FOUND,
+        }
+
+        task.cwd = new_cwd;
+        0
+    })
+}
+
+fn sys_getcwd(buf_ptr: u64, buf_len: u64) -> i64 {
+    let cwd = with_current(|task| task.cwd.clone());
+    let cwd_bytes = cwd.as_bytes();
+
+    if cwd_bytes.len() > buf_len as usize {
+        return skerry_abi::ERR_INVALID;
+    }
+
+    let Some(buf) = slice_mut(buf_ptr, buf_len) else {
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+
+    buf[..cwd_bytes.len()].copy_from_slice(cwd_bytes);
+    cwd_bytes.len() as i64
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {

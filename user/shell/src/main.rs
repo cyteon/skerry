@@ -18,10 +18,12 @@ enum Key {
 
 #[unsafe(no_mangle)]
 fn main() {
+    io::chdir("/home");
     let mut history: Vec<String> = Vec::new();
 
     loop {
-        print!("skerry > ");
+        let cwd = io::getcwd();
+        print!("skerry {} > ", cwd);
 
         io::console_mode(skerry_abi::CONSOLE_RAW);
         let line = read_line(&history);
@@ -37,6 +39,20 @@ fn main() {
             Some((name, args)) => (name, args),
             None => (line.as_str(), ""),
         };
+
+        if name == "cd" {
+            let err = io::chdir(args);
+
+            if err < 0 {
+                match err {
+                    ERR_INVALID => println!("shell: invalid path: {}", args),
+                    ERR_NOT_FOUND => println!("shell: path not found: {}", args),
+                    _ => println!("shell: unexpected error: {}", err),
+                }
+            }
+
+            continue;
+        }
 
         let pid = syscall::exec(name, args);
 

@@ -12,8 +12,16 @@ fn main() {
     let path = libskerry::args();
     let filetype = io::stat(&path);
 
-    if filetype != skerry_abi::STAT_TYPE_FILE as i64 {
-        println!("ls: not a file: {}", path);
+    if filetype < 0 {
+        match filetype {
+            ERR_INVALID => println!("cat: invalid path: {}", path),
+            ERR_NOT_FOUND => println!("cat: path not found: {}", path),
+            _ => println!("cat: unexpected error: {}", filetype),
+        }
+
+        exit(1);
+    } else if filetype != skerry_abi::STAT_TYPE_FILE as i64 {
+        println!("cat: not a file: {}", path);
         exit(1);
     }
 
@@ -21,10 +29,10 @@ fn main() {
 
     if fd < 0 {
         match fd {
-            ERR_INVALID => println!("ls: invalid path: {}", path),
-            ERR_NOT_FOUND => println!("ls: path not found: {}", path),
-            ERR_TOO_MANY_FILES => println!("ls: too many open files"),
-            _ => println!("ls: unexpected error: {}", fd),
+            ERR_INVALID => println!("cat: invalid path: {}", path),
+            ERR_NOT_FOUND => println!("cat: path not found: {}", path),
+            ERR_TOO_MANY_FILES => println!("cat: too many open files"),
+            _ => println!("cat: unexpected error: {}", fd),
         }
 
         exit(1);

@@ -1,6 +1,6 @@
 use alloc::format;
 
-use crate::{drivers::keyboard, fs, tasks::with_current, tty};
+use crate::{fs, tasks::with_current, tty};
 
 #[derive(Copy, Clone)]
 pub enum Fd {
@@ -21,8 +21,10 @@ pub fn new() -> [Option<Fd>; 16] {
 
 pub fn open(path: &str) -> Result<usize, i64> {
     with_current(|task| {
+        let path = fs::resolve(&task.cwd, path);
+
         let fs = fs::FS.lock();
-        let ino = fs.lookup(path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
+        let ino = fs.lookup(&path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
         let file = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
 
         let fd_entry = match file.kind {
