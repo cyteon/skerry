@@ -74,3 +74,7 @@ pub fn getcwd() -> String {
     let cwd = core::str::from_utf8(&buf[..len as usize]).unwrap();
     String::from(cwd)
 }
+
+pub fn mkdir(path: &str) -> i64 {
+    syscall::mkdir(path)
+}

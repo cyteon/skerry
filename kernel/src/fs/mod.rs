@@ -1,5 +1,6 @@
 use alloc::{
     collections::BTreeMap,
+    format,
     string::{String, ToString},
     vec::Vec,
 };
@@ -28,6 +29,13 @@ pub enum FsError {
     NotADirectory,
     NotAFile,
     AlreadyExists,
+}
+
+pub enum OpenMode {
+    None,
+    Create,
+    Truncate,
+    Append,
 }
 
 pub static FS: Mutex<RamFs> = Mutex::new(RamFs { nodes: Vec::new() });
@@ -123,6 +131,18 @@ impl RamFs {
         ino
     }
 
+    pub fn truncate(&mut self, ino: usize) -> Result<(), FsError> {
+        let inode = self.node_mut(ino)?;
+
+        match &mut inode.kind {
+            Kind::File(data) => {
+                data.clear();
+                Ok(())
+            }
+            Kind::Dir(_) => Err(FsError::NotAFile),
+        }
+    }
+
     pub fn node(&self, ino: usize) -> Result<&Inode, FsError> {
         self.nodes
             .get(ino)
@@ -166,4 +186,20 @@ pub fn resolve(cwd: &str, path: &str) -> String {
     let mut out = String::from("/");
     out.push_str(&parts.join("/"));
     out
+}
+
+pub fn create_file_path(path: &str) -> Result<usize, FsError> {
+    let mut fs = FS.lock();
+    let parts = path
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>();
+
+    let parent_path = format!("/{}", parts[..parts.len() - 1].join("/"));
+    let parent_ino = match fs.lookup(&parent_path) {
+        Ok(ino) => ino,
+        Err(_) => return Err(FsError::NotFound),
+    };
+
+    fs.create_file(parent_ino, parts[parts.len() - 1], Vec::new())
 }

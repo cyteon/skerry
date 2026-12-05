@@ -1,4 +1,4 @@
-use alloc::format;
+use alloc::{format, vec::Vec};
 
 use crate::{
     fs,
@@ -14,13 +14,14 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
             .unwrap_or(skerry_abi::ERR_BAD_FD as usize) as i64,
         skerry_abi::EXEC => sys_exec(args[0], args[1], args[2], args[3]),
         skerry_abi::SBRK => tasks::sbrk(args[0]),
-        skerry_abi::OPEN => sys_open(args[0], args[1]),
+        skerry_abi::OPEN => sys_open(args[0], args[1], args[2]),
         skerry_abi::STAT => sys_stat(args[0], args[1]),
         skerry_abi::EXIT => sys_exit(args[0]),
         skerry_abi::WAIT => wait(args[0]),
         skerry_abi::CONSOLE_MODE => sys_console_mode(args[0]),
         skerry_abi::CHDIR => sys_chdir(args[0], args[1]),
         skerry_abi::GETCWD => sys_getcwd(args[0], args[1]),
+        skerry_abi::MKDIR => sys_mkdir(args[0], args[1]),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -81,7 +82,7 @@ fn sys_exec(name_ptr: u64, name_len: u64, arg_ptr: u64, arg_len: u64) -> i64 {
     result.unwrap()
 }
 
-fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
+fn sys_open(path_ptr: u64, path_len: u64, flags: u64) -> i64 {
     let Some(path_bytes) = slice(path_ptr, path_len) else {
         return skerry_abi::ERR_BAD_ADDR;
     };
@@ -90,7 +91,15 @@ fn sys_open(path_ptr: u64, path_len: u64) -> i64 {
         return skerry_abi::ERR_INVALID;
     };
 
-    match fds::open(path) {
+    let fs_flag = match flags {
+        0 => fs::OpenMode::None,
+        skerry_abi::OPEN_CREATE => fs::OpenMode::Create,
+        skerry_abi::OPEN_TRUCATE => fs::OpenMode::Truncate,
+        skerry_abi::OPEN_APPEND => fs::OpenMode::Append,
+        _ => return skerry_abi::ERR_INVALID,
+    };
+
+    match fds::open(path, fs_flag) {
         Ok(fd) => fd as i64,
         Err(err) => err,
     }
@@ -197,6 +206,42 @@ fn sys_getcwd(buf_ptr: u64, buf_len: u64) -> i64 {
 
     buf[..cwd_bytes.len()].copy_from_slice(cwd_bytes);
     cwd_bytes.len() as i64
+}
+
+fn sys_mkdir(path_ptr: u64, path_len: u64) -> i64 {
+    let Some(path_bytes) = slice(path_ptr, path_len) else {
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+
+    let Ok(path) = core::str::from_utf8(path_bytes) else {
+        return skerry_abi::ERR_INVALID;
+    };
+
+    with_current(|task| {
+        let path = fs::resolve(&task.cwd, path);
+
+        let mut fs = fs::FS.lock();
+
+        let parts = path
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>();
+
+        let parent_path = format!("/{}", parts[..parts.len() - 1].join("/"));
+        let parent_ino = match fs.lookup(&parent_path) {
+            Ok(ino) => ino,
+            Err(_) => return skerry_abi::ERR_NOT_FOUND,
+        };
+
+        match fs.create_dir(parent_ino, parts[parts.len() - 1]) {
+            Err(fs::FsError::InvalidName) => skerry_abi::ERR_INVALID,
+            Err(fs::FsError::NotFound) => skerry_abi::ERR_NOT_FOUND,
+            Err(fs::FsError::AlreadyExists) => skerry_abi::ERR_EXISTS,
+            Err(fs::FsError::NotADirectory) => skerry_abi::ERR_NOT_DIR,
+            Err(_) => skerry_abi::ERR,
+            Ok(_) => 0,
+        }
+    })
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {

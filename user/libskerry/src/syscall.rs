@@ -53,13 +53,14 @@ pub fn wait(pid: u64) -> i64 {
     syscall1(skerry_abi::WAIT, pid)
 }
 
-pub fn open(path: &str) -> i64 {
+pub fn open(path: &str, flags: u64) -> i64 {
     let path_buf = path.as_bytes();
 
-    syscall2(
+    syscall3(
         skerry_abi::OPEN,
         path_buf.as_ptr() as u64,
         path_buf.len() as u64,
+        flags,
     )
 }
 
@@ -82,6 +83,16 @@ pub fn getcwd(buf: &mut [u8]) -> i64 {
         skerry_abi::GETCWD,
         buf.as_mut_ptr() as u64,
         buf.len() as u64,
+    )
+}
+
+pub fn mkdir(path: &str) -> i64 {
+    let path_buf = path.as_bytes();
+
+    syscall2(
+        skerry_abi::MKDIR,
+        path_buf.as_ptr() as u64,
+        path_buf.len() as u64,
     )
 }
 

@@ -19,12 +19,28 @@ pub fn new() -> [Option<Fd>; 16] {
     fds
 }
 
-pub fn open(path: &str) -> Result<usize, i64> {
+pub fn open(path: &str, flags: fs::OpenMode) -> Result<usize, i64> {
     with_current(|task| {
         let path = fs::resolve(&task.cwd, path);
 
-        let fs = fs::FS.lock();
-        let ino = fs.lookup(&path).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
+        let mut fs = fs::FS.lock();
+        let ino = match fs.lookup(&path) {
+            Ok(ino) => ino,
+            Err(fs::FsError::NotFound) => {
+                if let fs::OpenMode::Create = flags {
+                    fs::create_file_path(&path).map_err(|_| skerry_abi::ERR_INVALID)?
+                } else {
+                    return Err(skerry_abi::ERR_NOT_FOUND);
+                }
+            }
+
+            Err(_) => return Err(skerry_abi::ERR_INVALID),
+        };
+
+        if matches!(flags, fs::OpenMode::Truncate) {
+            fs.truncate(ino).map_err(|_| skerry_abi::ERR_INVALID)?;
+        }
+
         let file = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
 
         let fd_entry = match file.kind {

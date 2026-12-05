@@ -22,7 +22,7 @@ fn main() {
         exit(1);
     }
 
-    let fd = syscall::open(&path);
+    let fd = syscall::open(&path, 0);
 
     if fd < 0 {
         match fd {
