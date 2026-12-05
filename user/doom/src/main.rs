@@ -1,0 +1,53 @@
+#![no_std]
+#![no_main]
+
+use core::ffi::{c_char, c_int, c_uchar};
+
+use libskerry::*;
+use skerry_libc as _;
+
+unsafe extern "C" {
+    fn doomgeneric_Create(argc: i32, argv: *const *const c_char) -> i32;
+    fn doomgeneric_Tick() -> i32;
+
+    static mut DG_ScreenBuffer: *mut u32;
+}
+
+#[unsafe(no_mangle)]
+fn main() {
+    let argv: [*const c_char; 3] = [
+        c"doom".as_ptr(),
+        c"-iwad".as_ptr(),
+        c"/data/doom1.wad".as_ptr(),
+    ];
+
+    unsafe {
+        doomgeneric_Create(argv.len() as i32, argv.as_ptr());
+
+        loop {
+            doomgeneric_Tick();
+        }
+    };
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_Init() {}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_DrawFrame() {}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_SleepMs(ms: u32) {}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_GetTicksMs() -> u32 {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_GetKey(pressed: *mut c_int, key: *mut c_uchar) -> c_int {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn DG_SetWindowTitle(title: *const c_char) {}
