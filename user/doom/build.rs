@@ -3,6 +3,10 @@ use std::fs;
 fn main() {
     let dir = std::env::var("CARGO_MANIFEST_DIR").unwrap();
     println!("cargo:rustc-link-arg=-T{dir}/../user.ld");
+
+    let libc = std::env::var("DEP_SKERRY_LIBC_INCLUDE").unwrap();
+    println!("cargo:rerun-if-changed={libc}");
+
     println!("cargo:rerun-if-changed=../user.ld");
     println!("cargo:rerun-if-changed=doomgeneric");
 
@@ -18,8 +22,6 @@ fn main() {
 
         (name.ends_with("c") && !skip(name)).then_some(path)
     });
-
-    let libc = std::env::var("DEP_SKERRY_LIBC_INCLUDE").unwrap();
 
     cc::Build::new()
         .files(files)

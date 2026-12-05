@@ -14,3 +14,10 @@ pub unsafe extern "C" fn puts(s: *const c_char) -> c_int {
 
     0
 }
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn putchar(c: c_int) -> c_int {
+    libskerry::print!("{}", c as u8 as char);
+
+    0
+}

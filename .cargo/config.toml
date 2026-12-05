@@ -4,3 +4,7 @@ target = "x86_64-unknown-none"
 [target.x86_64-unknown-none]
 runner = "kernel/scripts/qemu.sh"
 rustflags = ["-C", "relocation-model=static"]
+
+[env]
+CC_x86_64_unknown_none = "clang"
+AR_x86_64_unknown_none = "llvm-ar"
