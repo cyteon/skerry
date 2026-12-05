@@ -23,6 +23,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
+dependencies = [
+ "find-msvc-tools",
+ "shlex",
+]
+
+[[package]]
 name = "const_fn"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -34,6 +44,12 @@ version = "0.1.0"
 dependencies = [
  "libskerry",
 ]
+
+[[package]]
+name = "find-msvc-tools"
+version = "0.1.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
 
 [[package]]
 name = "libskerry"
@@ -100,6 +116,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "shlex"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
 name = "skerry-abi"
 version = "1.0.0"
 
@@ -115,12 +137,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "skerry-libc"
+version = "0.1.0"
+dependencies = [
+ "libskerry",
+ "skerry-abi",
+]
+
+[[package]]
 name = "spin"
 version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10"
 dependencies = [
  "lock_api",
+]
+
+[[package]]
+name = "testc"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libskerry",
+ "skerry-libc",
 ]
 
 [[package]]

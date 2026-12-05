@@ -1,0 +1,11 @@
+[package]
+name = "testc"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libskerry = { path = "../libskerry" }
+skerry-libc = { path = "../libc" }
+
+[build-dependencies]
+cc = "1"

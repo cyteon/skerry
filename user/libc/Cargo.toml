@@ -1,0 +1,12 @@
+[package]
+name = "skerry-libc"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+libskerry = { path = "../libskerry" }
+skerry-abi = { path = "../../abi" }
+
+[lib]
+test = false
+bench = false
