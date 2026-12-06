@@ -21,3 +21,13 @@ pub extern "C" fn isspace(c: c_int) -> c_int {
 
     0
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn isdigit(c: c_int) -> c_int {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn isalnum(c: c_int) -> c_int {
+    todo!();
+}

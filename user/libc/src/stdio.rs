@@ -7,6 +7,12 @@ use core::ffi::{CStr, VaList, c_char, c_int, c_long, c_size_t, c_void};
 #[unsafe(no_mangle)]
 pub static mut errno: c_int = 0;
 
+static mut STDIN_FILE: FILE = FILE {
+    fd: 0,
+    eof: false,
+    error: false,
+};
+
 static mut STDOUT_FILE: FILE = FILE {
     fd: 1,
     eof: false,
@@ -18,6 +24,9 @@ static mut STDERR_FILE: FILE = FILE {
     eof: false,
     error: false,
 };
+
+#[unsafe(no_mangle)]
+pub static mut stdin: *mut FILE = &raw mut STDIN_FILE;
 
 #[unsafe(no_mangle)]
 pub static mut stdout: *mut FILE = &raw mut STDOUT_FILE;
@@ -123,7 +132,26 @@ pub unsafe extern "C" fn fwrite(
     n: c_size_t,
     file: *mut FILE,
 ) -> c_size_t {
-    todo!();
+    unsafe {
+        let file = &mut *file;
+        let size = size * n;
+
+        let buf = core::slice::from_raw_parts(ptr as *const u8, size);
+        let mut written = 0;
+
+        while written < size {
+            let n = syscall::write(file.fd as u64, &buf[written..]);
+
+            if n < 0 {
+                file.error = true;
+                break;
+            }
+
+            written += n as usize;
+        }
+
+        written / size
+    }
 }
 
 #[unsafe(no_mangle)]
@@ -195,4 +223,28 @@ pub unsafe extern "C" fn putchar(c: c_int) -> c_int {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn _putchar(c: c_char) {
     libskerry::print!("{}", c as u8 as char);
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn getc(file: *mut FILE) -> c_int {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn feof(file: *mut FILE) -> c_int {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ferror(file: *mut FILE) -> c_int {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn freopen(
+    path: *const c_char,
+    mode: *const c_char,
+    file: *mut FILE,
+) -> *mut FILE {
+    todo!();
 }

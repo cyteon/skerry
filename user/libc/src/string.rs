@@ -82,7 +82,22 @@ pub unsafe extern "C" fn strcat(dest: *mut c_char, src: *const c_char) -> *mut c
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn strchr(s: *const c_char, c: c_int) -> *mut c_char {
-    todo!();
+    unsafe {
+        let cchar = c as c_char;
+        let mut p = s;
+
+        loop {
+            if *p == cchar {
+                return p as *mut c_char;
+            }
+
+            if *p == 0 {
+                return core::ptr::null_mut();
+            }
+
+            p = p.add(1);
+        }
+    }
 }
 
 #[unsafe(no_mangle)]
