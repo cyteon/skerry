@@ -1,7 +1,9 @@
 #include "printf.h"
+#define BUFSIZ 1024
 
 typedef struct FILE FILE;
 
+extern FILE *stdin;
 extern FILE *stdout;
 extern FILE *stderr;
 
@@ -27,3 +29,8 @@ int rename(const char *oldpath, const char *newpath);
 int puts(const char *s);
 int putchar(int c);
 void _putchar(char c);
+
+int getc(FILE *file);
+int feof(FILE *file);
+int ferror(FILE *file);
+FILE *freopen(const char *path, const char *mode, FILE *file);

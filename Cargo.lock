@@ -92,6 +92,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lua"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libskerry",
+ "skerry-libc",
+]
+
+[[package]]
 name = "mkdir"
 version = "0.1.0"
 dependencies = [

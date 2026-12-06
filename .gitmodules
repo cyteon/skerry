@@ -1,3 +1,6 @@
 [submodule "user/doom/doomgeneric"]
 	path = user/doom/doomgeneric
 	url = https://github.com/ozkl/doomgeneric
+[submodule "user/lua/lua"]
+	path = user/lua/lua
+	url = https://github.com/lua/lua

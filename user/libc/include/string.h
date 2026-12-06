@@ -15,3 +15,7 @@ char *strchr(const char *s, int c);
 char *strrchr(const char *s, int c);
 char *strstr(const char *haystack, const char *needle);
 char *strdup(const char *s);
+char *strpbrk(const char *s, const char *accept);
+size_t strspn(const char *s, const char *accept);
+char *strerror(int errnum);
+int strcoll(const char *s1, const char *s2);
