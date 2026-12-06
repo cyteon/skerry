@@ -75,6 +75,11 @@ pub unsafe extern "C" fn exit(status: c_int) {
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn abort() -> ! {
+    libskerry::exit(134);
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn atoi(nptr: *const c_char) -> c_int {
     todo!()
 }
@@ -96,5 +101,10 @@ pub unsafe extern "C" fn system(command: *const c_char) -> c_int {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn getenv(name: *const c_char) -> *mut c_char {
+    todo!()
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strtod(s: *const c_char, end: *mut *mut c_char) -> c_double {
     todo!()
 }

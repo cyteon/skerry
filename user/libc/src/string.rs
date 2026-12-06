@@ -115,3 +115,23 @@ pub unsafe extern "C" fn strstr(haystack: *const c_char, needle: *const c_char) 
 pub unsafe extern "C" fn strdup(s: *const c_char) -> *mut c_char {
     todo!();
 }
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strpbrk(s: *const c_char, accept: *const c_char) -> *mut c_char {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strspn(s: *const c_char, accept: *const c_char) -> c_size_t {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strerror(errnum: c_int) -> *mut c_char {
+    todo!();
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strcoll(s1: *const c_char, s2: *const c_char) -> c_int {
+    todo!();
+}
