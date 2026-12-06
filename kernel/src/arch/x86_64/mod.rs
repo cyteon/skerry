@@ -9,12 +9,14 @@ pub mod io;
 pub mod paging;
 pub mod pic;
 pub mod pit;
+pub mod sse;
 pub mod syscall;
 pub mod usermode;
 
 pub fn init() {
     gdt::init();
     idt::init();
+    sse::enable();
 }
 
 pub fn init_interrupts() {

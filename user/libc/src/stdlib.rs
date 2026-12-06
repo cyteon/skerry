@@ -7,7 +7,7 @@ use alloc::alloc::{alloc, alloc_zeroed};
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn malloc(size: c_size_t) -> *mut c_void {
-    let layout = Layout::from_size_align(size, 16).unwrap();
+    let layout = Layout::from_size_align(size + 16, 16).unwrap();
 
     unsafe {
         let base = alloc(layout);
@@ -17,7 +17,7 @@ pub unsafe extern "C" fn malloc(size: c_size_t) -> *mut c_void {
         }
 
         base.cast::<usize>().write(size);
-        base.cast()
+        base.add(16).cast()
     }
 }
 
@@ -38,14 +38,14 @@ pub unsafe extern "C" fn realloc(ptr: *mut c_void, size: c_size_t) -> *mut c_voi
             return core::ptr::null_mut();
         }
 
-        let old_size = ptr.cast::<usize>().read();
+        let old_size = ptr.cast::<u8>().sub(16).cast::<usize>().read();
         let new_ptr = malloc(size);
 
         if new_ptr.is_null() {
             return core::ptr::null_mut();
         }
 
-        core::ptr::copy_nonoverlapping(ptr, new_ptr, old_size.min(size));
+        core::ptr::copy_nonoverlapping(ptr.cast::<u8>(), new_ptr.cast::<u8>(), old_size.min(size));
         free(ptr);
 
         new_ptr
@@ -57,7 +57,7 @@ pub unsafe extern "C" fn calloc(nmemb: c_size_t, size: c_size_t) -> *mut c_void 
     unsafe {
         let bytes = nmemb * size;
 
-        let layout = Layout::from_size_align(bytes, 16).unwrap();
+        let layout = Layout::from_size_align(bytes + 16, 16).unwrap();
         let ptr = alloc_zeroed(layout);
 
         if ptr.is_null() {
@@ -65,7 +65,7 @@ pub unsafe extern "C" fn calloc(nmemb: c_size_t, size: c_size_t) -> *mut c_void 
         }
 
         ptr.cast::<usize>().write(bytes);
-        ptr.cast()
+        ptr.add(16).cast()
     }
 }
 
