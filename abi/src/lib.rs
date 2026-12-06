@@ -17,6 +17,7 @@ pub const LSEEK: u64 = 12;
 pub const UPTIME_MS: u64 = 13;
 pub const FB_ACQUIRE: u64 = 14;
 pub const FB_BLIT: u64 = 15;
+pub const KEY_EVENT: u64 = 16;
 
 // errors
 pub const ERR: i64 = -1;
@@ -50,3 +51,17 @@ pub const OPEN_APPEND: u64 = 3;
 pub const SEEK_SET: u64 = 0;
 pub const SEEK_CUR: u64 = 1;
 pub const SEEK_END: u64 = 2;
+
+pub const KEY_PRESSED: i64 = 1 << 16;
+pub const KEY_UP: u64 = 0x100;
+pub const KEY_DOWN: u64 = 0x101;
+pub const KEY_LEFT: u64 = 0x102;
+pub const KEY_RIGHT: u64 = 0x103;
+pub const KEY_BACKSPACE: u64 = 0x104;
+pub const KEY_ENTER: u64 = 0x105;
+pub const KEY_SPACE: u64 = 0x106;
+pub const KEY_CTRL: u64 = 0x107;
+pub const KEY_SHIFT: u64 = 0x108;
+pub const KEY_ALT: u64 = 0x109;
+pub const KEY_TAB: u64 = 0x10A;
+pub const KEY_ESC: u64 = 0x10B;

@@ -44,6 +44,7 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "libskerry",
+ "skerry-abi",
  "skerry-libc",
 ]
 

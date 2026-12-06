@@ -1,7 +1,8 @@
 use alloc::{format, vec::Vec};
+use pc_keyboard::{KeyCode, KeyState};
 
 use crate::{
-    drivers::framebuffer,
+    drivers::{framebuffer, keyboard},
     fs,
     lib::fds,
     tasks::{self, with_current},
@@ -27,6 +28,7 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::UPTIME_MS => sys_uptime_ms(),
         skerry_abi::FB_ACQUIRE => sys_fb_acquire(),
         skerry_abi::FB_BLIT => sys_fb_blit(args[0], args[1], args[2]),
+        skerry_abi::KEY_EVENT => sys_key_event(),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -287,10 +289,82 @@ fn sys_fb_blit(ptr: u64, width: u64, height: u64) -> i64 {
     0
 }
 
+pub fn sys_key_event() -> i64 {
+    while let Some(event) = keyboard::next_event() {
+        let Some(code) = abi_key(event.code) else {
+            continue;
+        };
+
+        let pressed = match event.state {
+            KeyState::Down => skerry_abi::KEY_PRESSED,
+            KeyState::Up => 0,
+            _ => continue,
+        };
+
+        return pressed | code as i64;
+    }
+
+    0
+}
+
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
     Some(unsafe { core::slice::from_raw_parts_mut(ptr as *mut u8, len as usize) })
 }
 
 fn slice(ptr: u64, len: u64) -> Option<&'static [u8]> {
     Some(unsafe { core::slice::from_raw_parts(ptr as *const u8, len as usize) })
+}
+
+fn abi_key(code: KeyCode) -> Option<u64> {
+    Some(match code {
+        KeyCode::ArrowUp => skerry_abi::KEY_UP,
+        KeyCode::ArrowDown => skerry_abi::KEY_DOWN,
+        KeyCode::ArrowLeft => skerry_abi::KEY_LEFT,
+        KeyCode::ArrowRight => skerry_abi::KEY_RIGHT,
+        KeyCode::Backspace => skerry_abi::KEY_BACKSPACE,
+        KeyCode::Return => skerry_abi::KEY_ENTER,
+        KeyCode::Spacebar => skerry_abi::KEY_SPACE,
+        KeyCode::LControl | KeyCode::RControl => skerry_abi::KEY_CTRL,
+        KeyCode::LShift | KeyCode::RShift => skerry_abi::KEY_SHIFT,
+        KeyCode::LAlt => skerry_abi::KEY_ALT,
+        KeyCode::Tab => skerry_abi::KEY_TAB,
+        KeyCode::Escape => skerry_abi::KEY_ESC,
+        KeyCode::A => b'a' as u64,
+        KeyCode::B => b'b' as u64,
+        KeyCode::C => b'c' as u64,
+        KeyCode::D => b'd' as u64,
+        KeyCode::E => b'e' as u64,
+        KeyCode::F => b'f' as u64,
+        KeyCode::G => b'g' as u64,
+        KeyCode::H => b'h' as u64,
+        KeyCode::I => b'i' as u64,
+        KeyCode::J => b'j' as u64,
+        KeyCode::K => b'k' as u64,
+        KeyCode::L => b'l' as u64,
+        KeyCode::M => b'm' as u64,
+        KeyCode::N => b'n' as u64,
+        KeyCode::O => b'o' as u64,
+        KeyCode::P => b'p' as u64,
+        KeyCode::Q => b'q' as u64,
+        KeyCode::R => b'r' as u64,
+        KeyCode::S => b's' as u64,
+        KeyCode::T => b't' as u64,
+        KeyCode::U => b'u' as u64,
+        KeyCode::V => b'v' as u64,
+        KeyCode::W => b'w' as u64,
+        KeyCode::X => b'x' as u64,
+        KeyCode::Y => b'y' as u64,
+        KeyCode::Z => b'z' as u64,
+        KeyCode::Key1 => b'1' as u64,
+        KeyCode::Key2 => b'2' as u64,
+        KeyCode::Key3 => b'3' as u64,
+        KeyCode::Key4 => b'4' as u64,
+        KeyCode::Key5 => b'5' as u64,
+        KeyCode::Key6 => b'6' as u64,
+        KeyCode::Key7 => b'7' as u64,
+        KeyCode::Key8 => b'8' as u64,
+        KeyCode::Key9 => b'9' as u64,
+        KeyCode::Key0 => b'0' as u64,
+        _ => return None,
+    })
 }

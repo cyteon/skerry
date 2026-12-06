@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 libskerry = { path = "../libskerry" }
 skerry-libc = { path = "../libc" }
+skerry-abi = { path = "../../abi" }
 
 [build-dependencies]
 cc = "1"

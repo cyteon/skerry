@@ -101,15 +101,32 @@ pub fn lseek(fd: u64, offset: u64, whence: u64) -> i64 {
 }
 
 pub fn uptime_ms() -> i64 {
-    syscall1(skerry_abi::UPTIME_MS, 0)
+    syscall0(skerry_abi::UPTIME_MS)
 }
 
 pub fn fb_acquire() -> i64 {
-    syscall1(skerry_abi::FB_ACQUIRE, 0)
+    syscall0(skerry_abi::FB_ACQUIRE)
 }
 
 pub fn fb_blit(buf: u64, width: u64, height: u64) -> i64 {
     syscall3(skerry_abi::FB_BLIT, buf, width, height)
+}
+
+pub fn key_event() -> i64 {
+    syscall0(skerry_abi::KEY_EVENT)
+}
+
+fn syscall0(num: u64) -> i64 {
+    let ret: i64;
+
+    unsafe {
+        core::arch::asm!(
+            "int 0x80",
+            inlateout("rax") num => ret,
+        );
+    }
+
+    ret
 }
 
 fn syscall1(num: u64, arg1: u64) -> i64 {

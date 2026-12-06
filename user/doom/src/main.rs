@@ -53,9 +53,44 @@ pub extern "C" fn DG_GetTicksMs() -> u32 {
     syscall::uptime_ms() as u32
 }
 
+fn doom_key(code: u16) -> Option<u8> {
+    Some(match (code as u64) {
+        skerry_abi::KEY_UP => 0xAD,
+        skerry_abi::KEY_DOWN => 0xAF,
+        skerry_abi::KEY_LEFT => 0xAC,
+        skerry_abi::KEY_RIGHT => 0xAE,
+        skerry_abi::KEY_CTRL => 0xA3,
+        skerry_abi::KEY_SPACE => 0xA2,
+        skerry_abi::KEY_SHIFT => 0x80 + 0x36,
+        skerry_abi::KEY_ENTER => 0xD,
+        skerry_abi::KEY_ESC => 0x1B,
+        skerry_abi::KEY_TAB => 0x9,
+        skerry_abi::KEY_ALT => 0x80 + 0x38,
+        c @ 0x20..=0x7E => c as u8,
+        _ => return None,
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn DG_GetKey(pressed: *mut c_int, key: *mut c_uchar) -> c_int {
-    0
+    loop {
+        let event = syscall::key_event();
+
+        if event <= 0 {
+            return 0;
+        }
+
+        let code = (event & 0xFFFF) as u16;
+
+        if let Some(k) = doom_key(code) {
+            unsafe {
+                *pressed = (event & skerry_abi::KEY_PRESSED != 0) as c_int;
+                *key = k;
+            }
+
+            return 1;
+        }
+    }
 }
 
 #[unsafe(no_mangle)]
