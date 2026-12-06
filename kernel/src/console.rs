@@ -22,8 +22,8 @@ enum Ansi {
 
 pub struct Console {
     font: Font,
-    col: usize,
-    row: usize,
+    pub col: usize,
+    pub row: usize,
     ansi: Ansi,
 }
 

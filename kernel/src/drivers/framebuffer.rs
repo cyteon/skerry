@@ -3,6 +3,8 @@ use core::sync::atomic::{AtomicUsize, Ordering};
 use limine::request::FramebufferRequest;
 use spin::once::Once;
 
+use crate::{arch::instructions::without_interrupts, console::CONSOLE};
+
 #[unsafe(link_section = ".requests")]
 static FRAMEBUFFER: FramebufferRequest = FramebufferRequest::new();
 
@@ -49,10 +51,10 @@ pub fn acquire(task: usize) -> bool {
         .is_ok()
 }
 
-pub fn realase(task: usize) {
+pub fn release(task: usize) -> bool {
     OWNER
         .compare_exchange(task, usize::MAX, Ordering::Relaxed, Ordering::Relaxed)
-        .ok();
+        .is_ok()
 }
 
 pub fn is_owned() -> bool {
@@ -79,4 +81,20 @@ pub fn blit(task: usize, src: &[u8], width: usize, height: usize) {
             core::ptr::copy_nonoverlapping(src_row.as_ptr(), dst, src_row.len());
         }
     }
+}
+
+pub fn clear() {
+    let fb = info();
+    let size = fb.pitch * fb.height;
+
+    unsafe {
+        core::ptr::write_bytes(fb.addr, 0, size);
+    }
+
+    without_interrupts(|| {
+        if let Some(console) = &mut *CONSOLE.lock() {
+            console.col = 0;
+            console.row = 0;
+        }
+    });
 }

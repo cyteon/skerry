@@ -4,5 +4,6 @@ use libskerry::io;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn mkdir(path: *const c_char, mode: c_int) -> c_int {
-    -1
+    let path = unsafe { CStr::from_ptr(path).to_str().unwrap() };
+    io::mkdir(path) as c_int
 }

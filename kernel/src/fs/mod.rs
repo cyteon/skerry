@@ -150,6 +150,21 @@ impl RamFs {
             .ok_or(FsError::NotFound)
     }
 
+    pub fn create_file_path(&mut self, path: &str) -> Result<usize, FsError> {
+        let parts = path
+            .split('/')
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>();
+
+        let parent_path = format!("/{}", parts[..parts.len() - 1].join("/"));
+        let parent_ino = match self.lookup(&parent_path) {
+            Ok(ino) => ino,
+            Err(_) => return Err(FsError::NotFound),
+        };
+
+        self.create_file(parent_ino, parts[parts.len() - 1], Vec::new())
+    }
+
     fn node_mut(&mut self, ino: usize) -> Result<&mut Inode, FsError> {
         self.nodes
             .get_mut(ino)
@@ -186,20 +201,4 @@ pub fn resolve(cwd: &str, path: &str) -> String {
     let mut out = String::from("/");
     out.push_str(&parts.join("/"));
     out
-}
-
-pub fn create_file_path(path: &str) -> Result<usize, FsError> {
-    let mut fs = FS.lock();
-    let parts = path
-        .split('/')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>();
-
-    let parent_path = format!("/{}", parts[..parts.len() - 1].join("/"));
-    let parent_ino = match fs.lookup(&parent_path) {
-        Ok(ino) => ino,
-        Err(_) => return Err(FsError::NotFound),
-    };
-
-    fs.create_file(parent_ino, parts[parts.len() - 1], Vec::new())
 }

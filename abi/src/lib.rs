@@ -45,7 +45,7 @@ pub const CONSOLE_COOKED: u64 = 0;
 pub const CONSOLE_RAW: u64 = 1;
 
 pub const OPEN_CREATE: u64 = 1;
-pub const OPEN_TRUCATE: u64 = 2;
+pub const OPEN_TRUNCATE: u64 = 2;
 pub const OPEN_APPEND: u64 = 3;
 
 pub const SEEK_SET: u64 = 0;

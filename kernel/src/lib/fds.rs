@@ -19,16 +19,21 @@ pub fn new() -> [Option<Fd>; 16] {
     fds
 }
 
-pub fn open(path: &str, flags: fs::OpenMode) -> Result<usize, i64> {
+pub fn open(path: &str, flags: u64) -> Result<usize, i64> {
     with_current(|task| {
         let path = fs::resolve(&task.cwd, path);
+
+        let create = flags & skerry_abi::OPEN_CREATE != 0;
+        let truncate = flags & skerry_abi::OPEN_TRUNCATE != 0;
+        let append = flags & skerry_abi::OPEN_APPEND != 0;
 
         let mut fs = fs::FS.lock();
         let ino = match fs.lookup(&path) {
             Ok(ino) => ino,
             Err(fs::FsError::NotFound) => {
-                if let fs::OpenMode::Create = flags {
-                    fs::create_file_path(&path).map_err(|_| skerry_abi::ERR_INVALID)?
+                if create {
+                    fs.create_file_path(&path)
+                        .map_err(|_| skerry_abi::ERR_INVALID)?
                 } else {
                     return Err(skerry_abi::ERR_NOT_FOUND);
                 }
@@ -37,14 +42,17 @@ pub fn open(path: &str, flags: fs::OpenMode) -> Result<usize, i64> {
             Err(_) => return Err(skerry_abi::ERR_INVALID),
         };
 
-        if matches!(flags, fs::OpenMode::Truncate) {
+        if truncate {
             fs.truncate(ino).map_err(|_| skerry_abi::ERR_INVALID)?;
         }
 
         let file = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
 
-        let fd_entry = match file.kind {
-            fs::Kind::File(_) => Fd::File { ino, offset: 0 },
+        let fd_entry = match &file.kind {
+            fs::Kind::File(data) => Fd::File {
+                ino,
+                offset: if append { data.len() } else { 0 },
+            },
             fs::Kind::Dir(_) => Fd::Dir { ino, offest: 0 },
         };
 

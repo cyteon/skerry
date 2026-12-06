@@ -67,7 +67,16 @@ pub unsafe extern "C" fn sscanf(s: *const c_char, format: *const c_char, mut arg
 pub unsafe extern "C" fn fopen(path: *const c_char, mode: *const c_char) -> *mut FILE {
     unsafe {
         let path_str = CStr::from_ptr(path).to_str().unwrap();
-        let fd = syscall::open(path_str, 0);
+
+        let mode = CStr::from_ptr(mode).to_bytes();
+        let flags = match mode.first() {
+            Some(b'r') => 0,
+            Some(b'w') => skerry_abi::OPEN_CREATE | skerry_abi::OPEN_TRUNCATE,
+            Some(b'a') => skerry_abi::OPEN_CREATE | skerry_abi::OPEN_APPEND,
+            _ => return core::ptr::null_mut(),
+        };
+
+        let fd = syscall::open(path_str, flags);
 
         if fd < 0 {
             return core::ptr::null_mut();

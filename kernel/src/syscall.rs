@@ -98,15 +98,7 @@ fn sys_open(path_ptr: u64, path_len: u64, flags: u64) -> i64 {
         return skerry_abi::ERR_INVALID;
     };
 
-    let fs_flag = match flags {
-        0 => fs::OpenMode::None,
-        skerry_abi::OPEN_CREATE => fs::OpenMode::Create,
-        skerry_abi::OPEN_TRUCATE => fs::OpenMode::Truncate,
-        skerry_abi::OPEN_APPEND => fs::OpenMode::Append,
-        _ => return skerry_abi::ERR_INVALID,
-    };
-
-    match fds::open(path, fs_flag) {
+    match fds::open(path, flags) {
         Ok(fd) => fd as i64,
         Err(err) => err,
     }

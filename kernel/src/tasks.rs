@@ -6,6 +6,7 @@ use x86_64::{PhysAddr, VirtAddr};
 
 use crate::{
     arch::{gdt, instructions::without_interrupts, paging, usermode},
+    drivers::framebuffer,
     elf::{self, USER_STACK_PAGES, USER_STACK_TOP},
     fs,
     lib::fds,
@@ -294,6 +295,10 @@ pub fn exit_current(code: u64) -> ! {
             tasks[current].state = TaskState::Zombie { exit_code: code };
         } else {
             tasks[current].state = TaskState::Dead;
+        }
+
+        if framebuffer::release(current) {
+            framebuffer::clear();
         }
     });
 
