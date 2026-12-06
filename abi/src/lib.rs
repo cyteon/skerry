@@ -15,6 +15,8 @@ pub const GETCWD: u64 = 10;
 pub const MKDIR: u64 = 11;
 pub const LSEEK: u64 = 12;
 pub const UPTIME_MS: u64 = 13;
+pub const FB_ACQUIRE: u64 = 14;
+pub const FB_BLIT: u64 = 15;
 
 // errors
 pub const ERR: i64 = -1;
@@ -27,6 +29,7 @@ pub const ERR_NOT_FOUND: i64 = -7;
 pub const ERR_TOO_MANY_FILES: i64 = -8;
 pub const ERR_NOT_DIR: i64 = -9;
 pub const ERR_EXISTS: i64 = -10;
+pub const ERR_BUSY: i64 = -11;
 
 // fds
 pub const STDIN: u64 = 0;

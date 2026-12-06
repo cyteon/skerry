@@ -6,6 +6,9 @@ use core::ffi::{c_char, c_int, c_uchar};
 use libskerry::*;
 use skerry_libc as _;
 
+const WIDTH: u64 = 1280;
+const HEIGHT: u64 = 800;
+
 unsafe extern "C" {
     fn doomgeneric_Create(argc: i32, argv: *const *const c_char) -> i32;
     fn doomgeneric_Tick() -> i32;
@@ -15,6 +18,8 @@ unsafe extern "C" {
 
 #[unsafe(no_mangle)]
 fn main() {
+    syscall::fb_acquire();
+
     let argv: [*const c_char; 3] = [
         c"doom".as_ptr(),
         c"-iwad".as_ptr(),
@@ -34,7 +39,11 @@ fn main() {
 pub extern "C" fn DG_Init() {}
 
 #[unsafe(no_mangle)]
-pub extern "C" fn DG_DrawFrame() {}
+pub extern "C" fn DG_DrawFrame() {
+    unsafe {
+        syscall::fb_blit(DG_ScreenBuffer as u64, WIDTH, HEIGHT);
+    }
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn DG_SleepMs(ms: u32) {}

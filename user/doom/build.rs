@@ -30,6 +30,8 @@ fn main() {
         .flag("-ffreestanding")
         .flag("-fno-stack-protector")
         .flag("-fno-builtin")
+        .define("DOOMGENERIC_RESX", "1280")
+        .define("DOOMGENERIC_RESY", "800")
         .warnings(false)
         .compile("doom");
 }

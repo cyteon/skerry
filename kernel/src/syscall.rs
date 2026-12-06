@@ -1,6 +1,7 @@
 use alloc::{format, vec::Vec};
 
 use crate::{
+    drivers::framebuffer,
     fs,
     lib::fds,
     tasks::{self, with_current},
@@ -24,6 +25,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::MKDIR => sys_mkdir(args[0], args[1]),
         skerry_abi::LSEEK => sys_lseek(args[0], args[1], args[2]),
         skerry_abi::UPTIME_MS => sys_uptime_ms(),
+        skerry_abi::FB_ACQUIRE => sys_fb_acquire(),
+        skerry_abi::FB_BLIT => sys_fb_blit(args[0], args[1], args[2]),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -257,6 +260,31 @@ fn sys_lseek(fd: u64, offset: u64, whence: u64) -> i64 {
 
 fn sys_uptime_ms() -> i64 {
     time::now_ms() as i64
+}
+
+fn sys_fb_acquire() -> i64 {
+    if framebuffer::acquire(tasks::current() as usize) {
+        0
+    } else {
+        skerry_abi::ERR_BUSY
+    }
+}
+
+fn sys_fb_blit(ptr: u64, width: u64, height: u64) -> i64 {
+    let len = width * height * 4;
+
+    let Some(src) = slice(ptr, len) else {
+        return skerry_abi::ERR_BAD_ADDR;
+    };
+
+    framebuffer::blit(
+        tasks::current() as usize,
+        src,
+        width as usize,
+        height as usize,
+    );
+
+    0
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
