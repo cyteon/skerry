@@ -1,28 +1,77 @@
-use core::ffi::{c_char, c_double, c_int, c_size_t, c_void};
+use core::{
+    alloc::Layout,
+    ffi::{c_char, c_double, c_int, c_size_t, c_void},
+};
+
+use alloc::alloc::{alloc, alloc_zeroed};
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn malloc(size: c_size_t) -> *mut c_void {
-    todo!()
+    let layout = Layout::from_size_align(size, 16).unwrap();
+
+    unsafe {
+        let base = alloc(layout);
+
+        if base.is_null() {
+            return core::ptr::null_mut();
+        }
+
+        base.cast::<usize>().write(size);
+        base.cast()
+    }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn free(ptr: *mut c_void) {
-    todo!()
+    // no freeing memory yet
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn realloc(ptr: *mut c_void, size: c_size_t) -> *mut c_void {
-    todo!()
+    unsafe {
+        if ptr.is_null() {
+            return malloc(size);
+        }
+
+        if size == 0 {
+            free(ptr);
+            return core::ptr::null_mut();
+        }
+
+        let old_size = ptr.cast::<usize>().read();
+        let new_ptr = malloc(size);
+
+        if new_ptr.is_null() {
+            return core::ptr::null_mut();
+        }
+
+        core::ptr::copy_nonoverlapping(ptr, new_ptr, old_size.min(size));
+        free(ptr);
+
+        new_ptr
+    }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn calloc(nmemb: c_size_t, size: c_size_t) -> *mut c_void {
-    todo!()
+    unsafe {
+        let bytes = nmemb * size;
+
+        let layout = Layout::from_size_align(bytes, 16).unwrap();
+        let ptr = alloc_zeroed(layout);
+
+        if ptr.is_null() {
+            return core::ptr::null_mut();
+        }
+
+        ptr.cast::<usize>().write(bytes);
+        ptr.cast()
+    }
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn exit(status: c_int) {
-    todo!()
+    libskerry::exit(status as i64);
 }
 
 #[unsafe(no_mangle)]
@@ -37,12 +86,12 @@ pub unsafe extern "C" fn atof(nptr: *const c_char) -> c_double {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn abs(j: c_int) -> c_int {
-    todo!()
+    j.abs()
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn system(command: *const c_char) -> c_int {
-    todo!()
+    -1
 }
 
 #[unsafe(no_mangle)]

@@ -96,6 +96,14 @@ pub fn mkdir(path: &str) -> i64 {
     )
 }
 
+pub fn lseek(fd: u64, offset: u64, whence: u64) -> i64 {
+    syscall3(skerry_abi::LSEEK, fd, offset, whence)
+}
+
+pub fn uptime_ms() -> i64 {
+    syscall1(skerry_abi::UPTIME_MS, 0)
+}
+
 fn syscall1(num: u64, arg1: u64) -> i64 {
     let ret: i64;
 

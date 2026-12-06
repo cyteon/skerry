@@ -41,12 +41,12 @@ pub extern "C" fn DG_SleepMs(ms: u32) {}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn DG_GetTicksMs() -> u32 {
-    todo!();
+    syscall::uptime_ms() as u32
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn DG_GetKey(pressed: *mut c_int, key: *mut c_uchar) -> c_int {
-    todo!();
+    0
 }
 
 #[unsafe(no_mangle)]

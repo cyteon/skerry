@@ -78,3 +78,7 @@ pub fn getcwd() -> String {
 pub fn mkdir(path: &str) -> i64 {
     syscall::mkdir(path)
 }
+
+pub fn lseek(fd: u64, offset: u64, whence: u64) -> i64 {
+    syscall::lseek(fd, offset, whence)
+}

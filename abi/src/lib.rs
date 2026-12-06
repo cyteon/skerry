@@ -13,6 +13,8 @@ pub const CONSOLE_MODE: u64 = 8;
 pub const CHDIR: u64 = 9;
 pub const GETCWD: u64 = 10;
 pub const MKDIR: u64 = 11;
+pub const LSEEK: u64 = 12;
+pub const UPTIME_MS: u64 = 13;
 
 // errors
 pub const ERR: i64 = -1;
@@ -41,3 +43,7 @@ pub const CONSOLE_RAW: u64 = 1;
 pub const OPEN_CREATE: u64 = 1;
 pub const OPEN_TRUCATE: u64 = 2;
 pub const OPEN_APPEND: u64 = 3;
+
+pub const SEEK_SET: u64 = 0;
+pub const SEEK_CUR: u64 = 1;
+pub const SEEK_END: u64 = 2;

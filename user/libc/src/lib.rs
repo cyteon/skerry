@@ -3,6 +3,8 @@
 #![feature(c_size_t)]
 #![feature(c_variadic)]
 
+extern crate alloc;
+
 pub mod ctype;
 pub mod math;
 pub mod stdio;

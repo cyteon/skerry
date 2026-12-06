@@ -141,3 +141,41 @@ pub fn close(fd: usize) {
         task.fds[fd] = None;
     });
 }
+
+pub fn lseek(fd: usize, offset: i64, whence: u64) -> Result<u64, i64> {
+    let fd_entry =
+        with_current(|task| task.fds.get(fd).copied().flatten()).ok_or(skerry_abi::ERR_BAD_FD)?;
+
+    let Fd::File {
+        ino,
+        offset: current_offset,
+    } = fd_entry
+    else {
+        return Err(skerry_abi::ERR_INVALID);
+    };
+
+    let base = match whence {
+        skerry_abi::SEEK_SET => 0,
+        skerry_abi::SEEK_CUR => current_offset as i64,
+        skerry_abi::SEEK_END => {
+            let fs = fs::FS.lock();
+            let file = fs.node(ino).map_err(|_| skerry_abi::ERR_NOT_FOUND)?;
+            let fs::Kind::File(data) = &file.kind else {
+                return Err(skerry_abi::ERR_INVALID);
+            };
+
+            data.len() as i64
+        }
+        _ => return Err(skerry_abi::ERR_INVALID),
+    };
+
+    let new_offset = base.checked_add(offset).ok_or(skerry_abi::ERR_INVALID)?;
+    with_current(|task| {
+        task.fds[fd] = Some(Fd::File {
+            ino,
+            offset: new_offset as usize,
+        })
+    });
+
+    Ok(new_offset as u64)
+}

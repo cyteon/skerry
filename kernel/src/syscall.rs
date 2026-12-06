@@ -4,7 +4,7 @@ use crate::{
     fs,
     lib::fds,
     tasks::{self, with_current},
-    tty,
+    time, tty,
 };
 
 pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
@@ -22,6 +22,8 @@ pub fn dispatch(number: u64, args: [u64; 6]) -> i64 {
         skerry_abi::CHDIR => sys_chdir(args[0], args[1]),
         skerry_abi::GETCWD => sys_getcwd(args[0], args[1]),
         skerry_abi::MKDIR => sys_mkdir(args[0], args[1]),
+        skerry_abi::LSEEK => sys_lseek(args[0], args[1], args[2]),
+        skerry_abi::UPTIME_MS => sys_uptime_ms(),
 
         _ => skerry_abi::ERR_NO_SYSCALL,
     }
@@ -242,6 +244,19 @@ fn sys_mkdir(path_ptr: u64, path_len: u64) -> i64 {
             Ok(_) => 0,
         }
     })
+}
+
+fn sys_lseek(fd: u64, offset: u64, whence: u64) -> i64 {
+    let result = fds::lseek(fd as usize, offset as i64, whence);
+
+    match result {
+        Ok(pos) => pos as i64,
+        Err(err) => err,
+    }
+}
+
+fn sys_uptime_ms() -> i64 {
+    time::now_ms() as i64
 }
 
 fn slice_mut(ptr: u64, len: u64) -> Option<&'static mut [u8]> {
