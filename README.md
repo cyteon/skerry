@@ -16,7 +16,7 @@ TODO: Stop using VirtAddr and PhysAddr from the x86_64 crate everywhere.
 - Working kernel with paging, interrupts and a scheduler
 - Runs programs in userspace, with syscalls and a userspace heap per-process
 - Has a filesystem in memory, with commands like ls, cat and mkdir
-- Runs lua (minimal) and doom
+- Runs lua (core + base only) and doom
 
 ## Limitations
 
@@ -24,7 +24,9 @@ Skerry currently only supports keyboard input via PS/2, so it will not properly 
 
 ## Building from source (linux or macos)
 
-1. Install `xorriso` and `qemu-system-x86_64`
+This has only been tested on linux as macos, windows is not officially supported for compiling skerry.
+
+1. Install xorriso, qemu-system-x86_64, clang and llvm-ar
 
 2. Install rust nightly and the x86_64-unknown-none target
 
@@ -45,3 +47,12 @@ git clone --recurse-submodules https://github.com/cyteon/skerry.git
 cd kernel
 cargo run
 ```
+
+5. If you want the iso, you can find it in `kernel/target/skerry.iso` after running `cargo run`
+
+## Todo
+
+- FXSAVE/FXRSTOR
+- Add freeing memory to allocator
+- A file editor
+- Finish lua support
