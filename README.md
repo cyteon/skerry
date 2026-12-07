@@ -2,6 +2,8 @@
 
 A hobby x86-64 kernel written in rust from scratch
 
+<img width="1279" height="793" alt="image" src="https://github.com/user-attachments/assets/453e38e5-0dba-43ea-a065-c6433fa7653c" />
+
 ## Architectures
 
 Skerry is currently only made to target x86-64, but it has been designed to be architecture agnostic. All x86-64 specific code is contained in `kernel/src/arch/x86_64`, and is exposed via `arch::`, so a new architecture just needs to be implemented in `kernel/src/arch/<arch>` and the rest of the kernel should work (in theory).
